@@ -15,7 +15,7 @@ route-impact diff --format json          # list changes as JSON
 - Exit codes: `0` success, `1` verification failed, `2` usage or input error. Treat `1` and `2` differently.
 - `--format json` prints the result on stdout. Read `summary.changed` (list of routes) and, for `verify`, `verify.ok`. Build output and warnings go to stderr.
 - With two build folders no setup is needed: `route-impact verify <old-build> <new-build> --expect <route>`.
-- `--expect` is repeatable and accepts globs (`'/shop/*'`) and concrete addresses of dynamic routes (`/blog/hello` for `/blog/[slug]`).
+- `--expect` takes one route or a comma-separated list (`--expect /checkout,/cart`) and is repeatable. It accepts globs (`'/shop/*'`) and concrete addresses of dynamic routes (`/blog/hello` for `/blog/[slug]`).
 - State lives in `.route-impact/` in the project root. The folder ignores itself in git. Do not commit it and do not add it to `.gitignore`.
 - `diff`, `verify` and `save` run the project's build command first. Pass `--no-build` only when the build output is known to be current.
 - A route reported as `indeterminate` means route-impact could not tell. Do not report it as unchanged.
@@ -48,4 +48,5 @@ Rules for changes:
 - A new or changed adapter needs a fixture and a case in `test/fixtures.test.ts`: a clean rebuild must report nothing, and the `checkout`, `price` and `css` variants must report the expected routes.
 - When a command, flag, exit code or output format changes, update `site/src/content/docs/commands.md` and the `HELP` text in `src/cli.ts` in the same change, then run `npm run audit` in `site/`.
 - When the supported frameworks or tested versions change, update the table in `README.md`, `site/src/data/frameworks.ts`, `site/src/content/docs/frameworks.md` and `video/src/header/frameworks.ts`.
+- A change that users of the CLI or SDK will notice needs a changeset: run `npx changeset`, or add a file like the ones in `.changeset/`. Changes to tests, the site, the video or the examples do not. `.changeset/README.md` describes how a release is made.
 - Do not add attribution lines for AI tools to commits or pull requests.

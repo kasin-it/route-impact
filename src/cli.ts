@@ -65,7 +65,8 @@ Options:
   --no-color              Plain output
 
 verify:
-  --expect <route>        Route allowed to change. Repeatable. Globs: /shop/*, /docs/**
+  --expect <routes>       Routes allowed to change: one, or several separated by commas.
+                          Repeatable. Globs: /shop/*, /docs/**
   --allow-indeterminate   Don't fail on routes that can't be ruled out
   --require-change        Fail if an expected route did not change
   --fail-on-unattributed  Fail on changed files that belong to no route
@@ -117,8 +118,13 @@ function cmdDiff(argv: string[], verify: boolean): number {
     },
   });
   const what = verify ? 'verify' : 'diff';
-  if (positionals.length === 1 || positionals.length > 2) fail(`${what} takes two build folders, or none inside a project set up with route-impact init`);
-  if (verify && !values.expect?.length) fail('verify needs at least one --expect <route>');
+  // `--expect /checkout,/cart` is the same as `--expect /checkout --expect /cart`.
+  const expect = (values.expect ?? []).flatMap((value) => value.split(',')).map((route) => route.trim()).filter(Boolean);
+  if (positionals.length === 1 || positionals.length > 2) {
+    const hint = values.expect?.length ? ' To expect several routes, separate them with commas (--expect /checkout,/cart) or repeat --expect.' : '';
+    fail(`${what} takes two build folders, or none inside a project set up with route-impact init.${hint}`);
+  }
+  if (verify && !expect.length) fail('verify needs at least one --expect <route>');
   let diff: DiffResult;
   if (positionals.length === 2) {
     if (values.from || values.to) fail('--from and --to name checkpoints; they cannot be combined with build folders');
@@ -150,7 +156,7 @@ function cmdDiff(argv: string[], verify: boolean): number {
   }
   const result = verify
     ? verifyDiff(diff, {
-        expect: values.expect ?? [],
+        expect,
         allowIndeterminate: values['allow-indeterminate'],
         requireChange: values['require-change'],
         failOnUnattributed: values['fail-on-unattributed'],
@@ -166,7 +172,7 @@ function cmdDiff(argv: string[], verify: boolean): number {
     if (result) {
       process.stdout.write('\n');
       for (const m of result.messages) process.stdout.write(`  ${m}\n`);
-      process.stdout.write(result.ok ? `\n✔ verified: only ${values.expect!.join(', ')} changed\n` : `\n✘ verification failed\n`);
+      process.stdout.write(result.ok ? `\n✔ verified: only ${expect.join(', ')} changed\n` : `\n✘ verification failed\n`);
     }
   }
   return result && !result.ok ? 1 : 0;

@@ -46,7 +46,8 @@
   "files": [
     "dist",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=22.18"
@@ -56,12 +57,16 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --test 'test/**/*.test.ts'",
     "fixtures": "node fixtures/build-fixtures.mjs",
-    "prepare": "npm run build"
+    "prepare": "npm run build",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "npm run build && npm test && changeset publish"
   },
   "dependencies": {
     "acorn": "^8.15.0"
   },
   "devDependencies": {
+    "@changesets/cli": "^3.2.0",
     "@types/node": "^24.0.0",
     "typescript": "^5.9.0"
   }

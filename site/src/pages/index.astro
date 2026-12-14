@@ -33,7 +33,7 @@ const how = [
 const facts = [
   { term: 'save before-refactor', text: 'Keeps another copy under a name. Compare with it later using --from before-refactor.' },
   { term: 'verify <old> <new>', text: 'Already have two build folders, as in CI? Pass them and skip the setup.' },
-  { term: "--expect '/shop/*'", text: 'Repeat it for more pages. Patterns work, and so do real addresses of dynamic pages.' },
+  { term: '--expect /checkout,/cart', text: 'List several pages with commas. Patterns such as /shop/* work, and so do real addresses of dynamic pages.' },
   { term: 'diff --format markdown', text: 'Writes the result as a comment for the pull request.' },
   { term: 'exit code 0, 1 or 2', text: '0 when only the expected pages changed, 1 when another page did, 2 when something went wrong.' },
 ];

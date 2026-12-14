@@ -53,12 +53,21 @@ route-impact verify <old-build> <new-build> --expect <route> [options]
 
 | Flag | Meaning |
 | --- | --- |
-| `--expect <route>` | A route that is allowed to change. Required at least once. Repeat it for more routes |
+| `--expect <routes>` | Routes that are allowed to change. Required at least once. Give one route, several separated by commas, or repeat the flag |
 | `--allow-indeterminate` | Do not fail on routes with status `indeterminate` |
 | `--require-change` | Also fail when an expected route did not change |
 | `--fail-on-unattributed` | Also fail when changed files belong to no route, such as middleware or a server entry. These are warnings by default |
 
-`--expect` accepts three forms:
+Several routes can be listed in one flag or in several. These two commands mean the same:
+
+```bash
+route-impact verify --expect /checkout,/cart,/shop
+route-impact verify --expect /checkout --expect /cart --expect /shop
+```
+
+Do not separate routes with spaces: a second word after `--expect` is read as a build folder.
+
+Each route can take one of three forms:
 
 | Form | Example | Matches |
 | --- | --- | --- |

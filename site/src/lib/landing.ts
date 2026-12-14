@@ -16,6 +16,8 @@ ${SITE_SUMMARY}
 
 ## How to run it
 
+Install it with \`npm install --save-dev route-impact\` and run it as \`npx route-impact\`. It needs Node.js 22.18 or newer.
+
 \`\`\`bash
 # once, on the main branch: build and save the old version
 route-impact init

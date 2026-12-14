@@ -17,7 +17,7 @@ Every app has `/checkout` and `/shop` pages that share a `Price` component, plus
 
 ## Try one
 
-route-impact is not on npm yet, so the examples link to this repo:
+The examples use the copy of route-impact in this repository, so they also show any change you make to the tool:
 
 ```sh
 git clone https://github.com/kasin-it/route-impact.git

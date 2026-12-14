@@ -1,6 +1,6 @@
 ---
 title: Getting started
-description: Install route-impact from the repository, set up a project with init, and run the first verify check against a saved build.
+description: Install route-impact from npm, set up a project with init, and run the first verify check against a saved build.
 order: 1
 updated: 2026-12-14
 ---
@@ -15,26 +15,23 @@ This page takes a project from nothing to a passing or failing check.
 
 ## Install
 
-route-impact is not published to npm yet. Install it from the repository:
+Add it to the project as a dev dependency:
 
 ```bash
-git clone https://github.com/kasin-it/route-impact.git
-cd route-impact
-npm install        # also compiles the CLI into dist/
-npm link           # optional: puts `route-impact` on your PATH
+npm install --save-dev route-impact
 ```
 
-To add it to one project instead, put this in that project's `package.json` and run `npm install`:
+The commands on these pages are written as `route-impact ...`. With a dev dependency, run them as `npx route-impact ...`, or put them in a `package.json` script:
 
 ```json
 {
-  "devDependencies": {
-    "route-impact": "file:../path/to/route-impact"
+  "scripts": {
+    "routes:check": "route-impact verify --expect /checkout"
   }
 }
 ```
 
-Then call it as `npx route-impact`.
+To install it for every project on the machine, use `npm install --global route-impact`.
 
 ## Step 1: set up the project
 
@@ -103,4 +100,4 @@ route-impact diff
 - [Commands](/docs/commands) lists every command and flag.
 - [Checkpoints](/docs/checkpoints) explains how to refresh the saved build when `main` moves on.
 - [CI](/docs/ci) shows how to run the check on every pull request.
-- The repository has a runnable sample app per framework in `examples/`. In one of them, run `npm install && npm run demo`.
+- The [repository](https://github.com/kasin-it/route-impact) has a runnable sample app per framework in `examples/`. Clone it, run `npm install` in the root, then `npm install && npm run demo` in one of the examples.

@@ -12,7 +12,7 @@ export const GET: APIRoute = async ({ site }) => {
 
 Key facts:
 
-- Binary: \`route-impact\`. Requires Node.js 22.18 or newer. Not published to npm yet: install from the repository.
+- Binary: \`route-impact\`. Requires Node.js 22.18 or newer. Install: \`npm install --save-dev route-impact\`, then run \`npx route-impact\`. Source: https://github.com/kasin-it/route-impact
 - Project mode: \`route-impact init\` once, then \`route-impact verify --expect <route>\`. State lives in the git-ignored \`.route-impact/\` folder.
 - Two-folder mode: \`route-impact verify <old-build> <new-build> --expect <route>\`. No setup needed.
 - Exit codes: 0 success, 1 verification failed, 2 usage or input error.

@@ -51,7 +51,7 @@ Output when the change stayed on `/checkout`:
 ## Facts for quick reference
 
 - Package name: `route-impact`. Binary: `route-impact`. Requires Node.js 22.18 or newer.
-- It is not published to npm yet. Install it from the repository (see [Getting started](/docs/getting-started)).
+- Install: `npm install --save-dev route-impact`, then run it as `npx route-impact`. Source: https://github.com/kasin-it/route-impact
 - Supported: Next.js, SvelteKit, Nuxt, React Router (framework mode), Astro (static output), Angular, and any folder of static HTML.
 - Exit codes: `0` success, `1` verification failed, `2` usage or input error.
 - State folder: `.route-impact/` in the project root. It ignores itself in git.

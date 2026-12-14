@@ -65,7 +65,7 @@ const facts = [
             stayed on that page.
           </p>
           <div class="actions">
-            <a class="button primary" href="#try">Try it on a sample app</a>
+            <a class="button primary" href="#try">Add it to your project</a>
             <a class="button quiet" href="/docs">Read the docs</a>
           </div>
         </div>
@@ -186,20 +186,18 @@ const facts = [
     <section id="try" class="section">
       <div class="wrap try">
         <div>
-          <h2>Try it on a sample app</h2>
+          <h2>Add it to your project</h2>
           <p class="soft">
-            route-impact is not on npm yet. Clone the repository and run a demo: it builds a small app, changes one thing, builds again and shows what changed. There is
-            a sample app for every framework in the table.
+            It needs Node.js 22.18 or newer. To see it work before touching your own app, the
+            <a href="https://github.com/kasin-it/route-impact/tree/main/examples">repository</a> has a sample app for every framework in the table, each with a demo you can
+            run.
           </p>
         </div>
         <Command
           rows={[
-            'git clone https://github.com/kasin-it/route-impact.git',
-            'cd route-impact && npm install',
-            'cd examples/nextjs && npm install',
-            { cmd: 'npm run demo', comment: 'one page changes: passes' },
-            { cmd: 'npm run demo -- price', comment: 'shared part: fails' },
-            { cmd: 'npm run demo -- css', comment: 'global CSS: all pages' },
+            'npm install --save-dev route-impact',
+            { cmd: 'npx route-impact init', comment: 'once, on main' },
+            { cmd: 'npx route-impact verify --expect /checkout', comment: 'after your change' },
           ]}
         />
       </div>

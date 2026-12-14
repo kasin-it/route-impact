@@ -60,12 +60,13 @@ See [`examples/README.md`](examples/README.md).
 ## Install
 
 ```bash
-git clone https://github.com/kasin-it/route-impact.git && cd route-impact
-npm install                           # builds dist/ (prepare script)
-npm link                              # optional: puts `route-impact` on your PATH
+npm install --save-dev route-impact
+npx route-impact --help
 ```
 
-route-impact is not published to npm yet. To use it in a project, add `"route-impact": "file:<path to this repo>"` to its devDependencies, as the examples do.
+The commands below are written as `route-impact ...`. In a project where it is a dev dependency, run them as `npx route-impact ...` or from a `package.json` script.
+
+To work on route-impact itself, clone the repository and run `npm install`, which also builds `dist/`.
 
 Requires Node 22.18 or newer.
 

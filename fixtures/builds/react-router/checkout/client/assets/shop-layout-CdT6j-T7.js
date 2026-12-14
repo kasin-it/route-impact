@@ -1,0 +1,1 @@
+import{a as e,n as t,t as n}from"./jsx-runtime-BAqRlXkp.js";var r=n(),i=e(function(){return(0,r.jsxs)(`section`,{children:[(0,r.jsx)(`h2`,{children:`Shop`}),(0,r.jsx)(t,{})]})});export{i as default};

@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{f as e,k as t,x as n}from"#entry";var r={__name:`Price`,props:[`v`],setup(r){let i=r;return(r,a)=>(n(),e(`span`,null,`$`+t((i.v/100).toFixed(3)),1))}};export{r as t};

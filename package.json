@@ -1,0 +1,68 @@
+{
+  "name": "route-impact",
+  "version": "0.1.0",
+  "description": "Compare two production builds of a web app and report which routes changed, and why.",
+  "keywords": [
+    "build",
+    "diff",
+    "routes",
+    "pages",
+    "ci",
+    "pull-request",
+    "verification",
+    "nextjs",
+    "sveltekit",
+    "nuxt",
+    "react-router",
+    "astro",
+    "angular",
+    "e2e"
+  ],
+  "homepage": "https://github.com/kasin-it/route-impact#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kasin-it/route-impact.git"
+  },
+  "bugs": {
+    "url": "https://github.com/kasin-it/route-impact/issues"
+  },
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "route-impact": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./e2e": {
+      "types": "./dist/e2e/index.d.ts",
+      "default": "./dist/e2e/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test 'test/**/*.test.ts'",
+    "fixtures": "node fixtures/build-fixtures.mjs",
+    "prepare": "npm run build"
+  },
+  "dependencies": {
+    "acorn": "^8.15.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

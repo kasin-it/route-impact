@@ -1,0 +1,408 @@
+---
+import Command from '../components/Command.astro';
+import Demo from '../components/Demo.astro';
+import FrameworkTable from '../components/FrameworkTable.astro';
+import Header from '../components/Header.astro';
+import Note from '../components/Note.astro';
+import Terminal from '../components/Terminal.astro';
+import { cases } from '../data/cases';
+import { LANDING_DESCRIPTION, LANDING_TITLE } from '../lib/landing';
+import Base from '../layouts/Base.astro';
+
+const run = [
+  { text: 'On your main branch, set it up once. It builds the app and keeps a copy of that build.', cmd: 'route-impact init' },
+  { text: 'Switch to your branch and make your change.', cmd: 'git switch my-branch' },
+  { text: 'Check it. It builds again, compares with the saved copy, and you name the pages you meant to change.', cmd: 'route-impact verify --expect /checkout' },
+];
+
+const how = [
+  {
+    title: 'It reads the build’s own records',
+    text: 'Every build writes down which files each page loads: its own code, shared parts, styles and server code. route-impact reads those records for both builds. It never runs your app.',
+  },
+  {
+    title: 'It removes the noise',
+    text: 'Bundlers put a fingerprint in every file name, and those names appear inside other files. route-impact strips the fingerprints, build ids and timestamps, so a file only counts as different when its real content is.',
+  },
+  {
+    title: 'It compares page by page',
+    text: 'A page changed if any file it loads changed. The report names the file, the other pages that share it and, where it can, the source file behind it.',
+  },
+];
+
+const facts = [
+  { term: 'save before-refactor', text: 'Keeps another copy under a name. Compare with it later using --from before-refactor.' },
+  { term: 'verify <old> <new>', text: 'Already have two build folders, as in CI? Pass them and skip the setup.' },
+  { term: "--expect '/shop/*'", text: 'Repeat it for more pages. Patterns work, and so do real addresses of dynamic pages.' },
+  { term: 'diff --format markdown', text: 'Writes the result as a comment for the pull request.' },
+  { term: 'exit code 0, 1 or 2', text: '0 when only the expected pages changed, 1 when another page did, 2 when something went wrong.' },
+];
+---
+
+<Base
+  title={LANDING_TITLE}
+  description={LANDING_DESCRIPTION}
+  path="/"
+  markdown="/index.md"
+  jsonLd={{
+    '@type': 'SoftwareApplication',
+    name: 'route-impact',
+    description: LANDING_DESCRIPTION,
+    applicationCategory: 'DeveloperApplication',
+    operatingSystem: 'macOS, Linux, Windows',
+    license: 'https://opensource.org/license/mit',
+  }}
+>
+  <Header home />
+
+  <main id="top">
+    <div class="wrap hero">
+      <div class="hero-text">
+        <h1>Which pages did that pull request really change?</h1>
+        <div>
+          <p class="lede">
+            route-impact compares two production builds of your app and lists every page whose output changed, and why. Use it to check that a change meant for one page
+            stayed on that page.
+          </p>
+          <div class="actions">
+            <a class="button primary" href="#try">Try it on a sample app</a>
+            <a class="button quiet" href="/docs">Read the docs</a>
+          </div>
+        </div>
+      </div>
+      <Demo />
+    </div>
+
+    <section id="answers" class="section">
+      <div class="wrap">
+        <div class="intro">
+          <h2>One shop, changed three ways</h2>
+          <p>
+            The sample app has a checkout page and a shop page that share one price display. Each change below was built and checked. The output is what the tool
+            printed, with a few lines left out.
+          </p>
+        </div>
+        <div class="cases">
+          {
+            cases.map((item, i) => (
+              <div class="case" style={`--tilt: ${i % 2 === 0 ? -1.6 : 1.4}deg`}>
+                <div>
+                  <h3>{item.title}</h3>
+                  <Terminal lines={item.lines} />
+                </div>
+                <Note aside={item.aside}>{item.note}</Note>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <section id="run" class="section">
+      <div class="wrap">
+        <div class="intro">
+          <h2>How to run it</h2>
+          <p>
+            route-impact keeps a copy of your build as the old version and compares every new build with it. The copy lives in a <code>.route-impact</code> folder that
+            git ignores. There is nothing to add to your app’s code.
+          </p>
+        </div>
+        <ol class="steps">
+          {
+            run.map((step) => (
+              <li>
+                <p>{step.text}</p>
+                <Command rows={[step.cmd]} />
+              </li>
+            ))
+          }
+        </ol>
+        <dl class="facts">
+          {
+            facts.map((fact) => (
+              <div>
+                <dt>{fact.term}</dt>
+                <dd>{fact.text}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </section>
+
+    <section id="how" class="section">
+      <div class="wrap how">
+        <div class="intro">
+          <h2>How it knows what changed</h2>
+          <p>It looks at what you ship, not at your source code. That is why a change in a shared file shows up on every page that uses it.</p>
+          <Note aside="Then the page is marked as indeterminate, and the check fails unless you allow it.">When it can’t tell, it says so.</Note>
+        </div>
+        <ol class="steps">
+          {
+            how.map((step) => (
+              <li>
+                <p class="step-title">{step.title}</p>
+                <p class="soft">{step.text}</p>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </section>
+
+    <section id="frameworks" class="section">
+      <div class="wrap">
+        <div class="intro">
+          <h2>Is your framework supported?</h2>
+          <p>Each one is tested against real production builds of the same sample app. The framework is detected from the build folder.</p>
+        </div>
+        <FrameworkTable />
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap pair">
+        <div>
+          <h2>Run only the tests that visit changed pages</h2>
+          <p class="soft">
+            With <a href="https://github.com/e2e-inc/e2e">e2e</a> agent tests, route-impact records which pages each test visits. On the next pull request, tests that
+            never reach a changed page are skipped. When it cannot tell, the test runs.
+          </p>
+          <Command rows={['route-impact diff ../main-build build --format json --out .route-impact/diff.json', 'npx e2e run --changed-since origin/main']} />
+        </div>
+        <div>
+          <h2>Check every pull request</h2>
+          <p class="soft">
+            In CI, build the base branch, build the pull request in the same folder, and post the result as a comment. The repository has a GitHub Actions workflow you
+            can copy: <code>examples/ci/github-actions.yml</code>.
+          </p>
+          <Command
+            rows={['npx route-impact diff "$BASE_BUILD" .next --format markdown > route-impact.md', 'npx route-impact verify "$BASE_BUILD" .next --expect /checkout']}
+          />
+        </div>
+      </div>
+    </section>
+
+    <section id="try" class="section">
+      <div class="wrap try">
+        <div>
+          <h2>Try it on a sample app</h2>
+          <p class="soft">
+            route-impact is not on npm yet. Clone the repository and run a demo: it builds a small app, changes one thing, builds again and shows what changed. There is
+            a sample app for every framework in the table.
+          </p>
+        </div>
+        <Command
+          rows={[
+            'git clone https://github.com/kasin-it/route-impact.git',
+            'cd route-impact && npm install',
+            'cd examples/nextjs && npm install',
+            { cmd: 'npm run demo', comment: 'one page changes: passes' },
+            { cmd: 'npm run demo -- price', comment: 'shared part: fails' },
+            { cmd: 'npm run demo -- css', comment: 'global CSS: all pages' },
+          ]}
+        />
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>
+        <a href="/docs">Documentation</a>. <a href="https://github.com/kasin-it/route-impact">Source on GitHub</a>. For AI agents: <a href="/llms.txt">/llms.txt</a>, and every page as Markdown by adding <code>.md</code> to its address or sending
+        <code>Accept: text/markdown</code>.
+      </p>
+      <p>route-impact is open source under the MIT licence. Framework logos belong to their owners and are shown only to say what is supported.</p>
+    </div>
+  </footer>
+</Base>
+
+<style>
+  h1 {
+    font-size: clamp(40px, 6.6vw, 92px);
+    line-height: 0.98;
+    max-width: 13ch;
+  }
+
+  .hero {
+    padding-block: clamp(28px, 6vw, 72px) clamp(40px, 6vw, 72px);
+  }
+  .hero-text {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+    gap: clamp(24px, 4vw, 64px);
+    align-items: end;
+  }
+  .lede {
+    font-size: clamp(18px, 1.6vw, 21px);
+    color: var(--soft);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 26px;
+  }
+  .button {
+    display: inline-block;
+    font-weight: 600;
+    font-size: 17px;
+    padding: 13px 22px;
+    border-radius: 10px;
+    text-decoration: none;
+    border: 2px solid var(--lime);
+  }
+  .button.primary {
+    background: var(--lime);
+    color: var(--ink);
+  }
+  .button.primary:hover {
+    background: #d7fa85;
+  }
+  .button.quiet {
+    border-color: var(--line);
+    color: var(--paper);
+  }
+  .button.quiet:hover {
+    border-color: var(--muted);
+  }
+
+  /* A transcript with margin notes: output on the left, a paper note beside it. */
+  .cases {
+    display: grid;
+    gap: clamp(32px, 4vw, 52px);
+  }
+  .case {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 280px);
+    gap: clamp(20px, 3vw, 44px);
+    align-items: center;
+  }
+
+  /* Steps are numbered because they are a real sequence. */
+  .steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 22px;
+    counter-reset: step;
+  }
+  .steps li {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 6px 18px;
+    counter-increment: step;
+  }
+  .steps li::before {
+    content: counter(step);
+    grid-row: span 2;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--lime);
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 20px;
+    display: grid;
+    place-items: center;
+  }
+  .steps p {
+    font-size: 19px;
+    align-self: center;
+  }
+  .steps .step-title {
+    font-weight: 600;
+    font-size: 21px;
+    color: var(--paper);
+  }
+  .steps .soft {
+    font-size: 17.5px;
+    align-self: start;
+  }
+
+  .how {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: clamp(28px, 5vw, 72px);
+    align-items: start;
+  }
+  .how .intro {
+    margin-bottom: 0;
+    --tilt: -1.6deg;
+  }
+  .how .intro :global(.note) {
+    margin-top: 14px;
+  }
+  .how .steps {
+    gap: 30px;
+  }
+
+  .facts {
+    margin: clamp(28px, 4vw, 44px) 0 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px 40px;
+  }
+  .facts div {
+    border-top: 2px solid var(--line);
+    padding-top: 14px;
+  }
+  .facts dt {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    color: var(--lime);
+  }
+  .facts dd {
+    margin: 6px 0 0;
+    color: var(--soft);
+    font-size: 16.5px;
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(32px, 5vw, 72px);
+  }
+  .pair > div {
+    display: grid;
+    gap: 18px;
+    align-content: start;
+  }
+  .pair h2 {
+    font-size: clamp(27px, 3vw, 38px);
+  }
+
+  .try {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: clamp(28px, 5vw, 72px);
+    align-items: center;
+  }
+  .try p {
+    margin-top: 18px;
+  }
+
+  footer {
+    border-top: 2px solid var(--line);
+    padding-block: 32px 56px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  footer p {
+    max-width: none;
+  }
+  footer p + p {
+    margin-top: 8px;
+  }
+
+  @media (max-width: 860px) {
+    .hero-text,
+    .case,
+    .pair,
+    .try,
+    .how {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

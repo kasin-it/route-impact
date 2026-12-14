@@ -1,0 +1,183 @@
+{
+  ".svelte-kit/generated/build/client-optimized/app.js": {
+    "file": "_app/immutable/entry/app.CEq1j1j-.js",
+    "name": "entry/app",
+    "src": ".svelte-kit/generated/build/client-optimized/app.js",
+    "isEntry": true,
+    "imports": [
+      "_DUTjbZNf.js"
+    ],
+    "dynamicImports": [
+      ".svelte-kit/generated/build/client-optimized/nodes/0.js",
+      ".svelte-kit/generated/build/client-optimized/nodes/1.js",
+      ".svelte-kit/generated/build/client-optimized/nodes/2.js",
+      ".svelte-kit/generated/build/client-optimized/nodes/3.js",
+      ".svelte-kit/generated/build/client-optimized/nodes/4.js",
+      ".svelte-kit/generated/build/client-optimized/nodes/5.js",
+      ".svelte-kit/generated/build/client-optimized/nodes/6.js",
+      ".svelte-kit/generated/build/client-optimized/nodes/7.js",
+      ".svelte-kit/generated/build/shared/error-template.js"
+    ]
+  },
+  ".svelte-kit/generated/build/client-optimized/nodes/0.js": {
+    "file": "_app/immutable/nodes/0.DxT43P10.js",
+    "name": "nodes/0",
+    "src": ".svelte-kit/generated/build/client-optimized/nodes/0.js",
+    "isEntry": true,
+    "imports": [
+      "_9XOTBsMt.js"
+    ],
+    "css": [
+      "_app/immutable/assets/0.D_KJRFDy.css"
+    ]
+  },
+  ".svelte-kit/generated/build/client-optimized/nodes/1.js": {
+    "file": "_app/immutable/nodes/1.CJDIX2pT.js",
+    "name": "nodes/1",
+    "src": ".svelte-kit/generated/build/client-optimized/nodes/1.js",
+    "isEntry": true,
+    "imports": [
+      "_9XOTBsMt.js",
+      "_D3jGOB5q.js"
+    ]
+  },
+  ".svelte-kit/generated/build/client-optimized/nodes/2.js": {
+    "file": "_app/immutable/nodes/2.B17XDt4a.js",
+    "name": "nodes/2",
+    "src": ".svelte-kit/generated/build/client-optimized/nodes/2.js",
+    "isEntry": true,
+    "imports": [
+      "_9XOTBsMt.js"
+    ]
+  },
+  ".svelte-kit/generated/build/client-optimized/nodes/3.js": {
+    "file": "_app/immutable/nodes/3.BM6LMPjq.js",
+    "name": "nodes/3",
+    "src": ".svelte-kit/generated/build/client-optimized/nodes/3.js",
+    "isEntry": true,
+    "imports": [
+      "_9XOTBsMt.js",
+      "_CCcXZpiL.js",
+      "_Cm3nfs6Q.js"
+    ]
+  },
+  ".svelte-kit/generated/build/client-optimized/nodes/4.js": {
+    "file": "_app/immutable/nodes/4.DpRvN5aA.js",
+    "name": "nodes/4",
+    "src": ".svelte-kit/generated/build/client-optimized/nodes/4.js",
+    "isEntry": true,
+    "imports": [
+      "_9XOTBsMt.js",
+      "_CCcXZpiL.js"
+    ]
+  },
+  ".svelte-kit/generated/build/client-optimized/nodes/5.js": {
+    "file": "_app/immutable/nodes/5.Cmtk145M.js",
+    "name": "nodes/5",
+    "src": ".svelte-kit/generated/build/client-optimized/nodes/5.js",
+    "isEntry": true,
+    "imports": [
+      "_9XOTBsMt.js",
+      "_CCcXZpiL.js",
+      "_Cm3nfs6Q.js",
+      "_CcdnOQwV.js"
+    ],
+    "css": [
+      "_app/immutable/assets/5.Dmun_tqM.css"
+    ]
+  },
+  ".svelte-kit/generated/build/client-optimized/nodes/6.js": {
+    "file": "_app/immutable/nodes/6.HNYD-D7z.js",
+    "name": "nodes/6",
+    "src": ".svelte-kit/generated/build/client-optimized/nodes/6.js",
+    "isEntry": true,
+    "imports": [
+      "_9XOTBsMt.js",
+      "_CCcXZpiL.js",
+      "_CcdnOQwV.js"
+    ]
+  },
+  ".svelte-kit/generated/build/client-optimized/nodes/7.js": {
+    "file": "_app/immutable/nodes/7.BF_a2DZN.js",
+    "name": "nodes/7",
+    "src": ".svelte-kit/generated/build/client-optimized/nodes/7.js",
+    "isEntry": true,
+    "imports": [
+      "_9XOTBsMt.js",
+      "_CCcXZpiL.js"
+    ]
+  },
+  ".svelte-kit/generated/build/shared/error-template.js": {
+    "file": "_app/immutable/chunks/Beqi9dRN.js",
+    "name": "error-template",
+    "src": ".svelte-kit/generated/build/shared/error-template.js",
+    "isDynamicEntry": true
+  },
+  "_9XOTBsMt.js": {
+    "file": "_app/immutable/chunks/9XOTBsMt.js",
+    "name": "client"
+  },
+  "_CCcXZpiL.js": {
+    "file": "_app/immutable/chunks/CCcXZpiL.js",
+    "name": "legacy",
+    "imports": [
+      "_9XOTBsMt.js"
+    ]
+  },
+  "_CcdnOQwV.js": {
+    "file": "_app/immutable/chunks/CcdnOQwV.js",
+    "name": "Price",
+    "imports": [
+      "_9XOTBsMt.js"
+    ]
+  },
+  "_Cm3nfs6Q.js": {
+    "file": "_app/immutable/chunks/Cm3nfs6Q.js",
+    "name": "Counter",
+    "imports": [
+      "_9XOTBsMt.js"
+    ]
+  },
+  "_D3jGOB5q.js": {
+    "file": "_app/immutable/chunks/D3jGOB5q.js",
+    "name": "client.svelte",
+    "imports": [
+      "_9XOTBsMt.js",
+      "node_modules/@sveltejs/kit/src/runtime/client/payload.js"
+    ]
+  },
+  "_DUTjbZNf.js": {
+    "file": "_app/immutable/chunks/DUTjbZNf.js",
+    "name": "preload-helper"
+  },
+  "node_modules/@sveltejs/kit/src/runtime/client/client-entry.js": {
+    "file": "_app/immutable/chunks/D0Hyhf_w.js",
+    "name": "client-entry",
+    "src": "node_modules/@sveltejs/kit/src/runtime/client/client-entry.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "_9XOTBsMt.js",
+      "_D3jGOB5q.js",
+      "node_modules/@sveltejs/kit/src/runtime/client/payload.js"
+    ]
+  },
+  "node_modules/@sveltejs/kit/src/runtime/client/entry.js": {
+    "file": "_app/immutable/entry/start.CVHl1vbE.js",
+    "name": "entry/start",
+    "src": "node_modules/@sveltejs/kit/src/runtime/client/entry.js",
+    "isEntry": true,
+    "imports": [
+      "node_modules/@sveltejs/kit/src/runtime/client/payload.js",
+      "_DUTjbZNf.js"
+    ],
+    "dynamicImports": [
+      "node_modules/@sveltejs/kit/src/runtime/client/client-entry.js"
+    ]
+  },
+  "node_modules/@sveltejs/kit/src/runtime/client/payload.js": {
+    "file": "_app/immutable/entry/payload.DSmR2FwN.js",
+    "name": "entry/payload",
+    "src": "node_modules/@sveltejs/kit/src/runtime/client/payload.js",
+    "isEntry": true
+  }
+}

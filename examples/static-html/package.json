@@ -1,0 +1,12 @@
+{
+  "name": "route-impact-example-static-html",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "demo": "node demo.mjs"
+  },
+  "devDependencies": {
+    "route-impact": "file:../.."
+  }
+}

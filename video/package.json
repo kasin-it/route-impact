@@ -1,0 +1,23 @@
+{
+  "name": "route-impact-video",
+  "private": true,
+  "description": "The route-impact launch video, built with Remotion.",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts Launch out/route-impact-launch.mp4",
+    "render:header": "remotion render src/index.ts header-ink ../site/public/assets/demo.mp4 && remotion still src/index.ts header-ink ../site/public/assets/demo-poster.png --frame=345 && remotion render src/index.ts header-ink ../docs/assets/demo.gif --codec=gif --scale=0.5 --every-nth-frame=3",
+    "render:headers": "for v in ink blueprint phosphor receipt; do remotion render src/index.ts header-$v out/header-$v.mp4 || exit 1; done",
+    "still": "remotion still src/index.ts Launch"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.549",
+    "@remotion/google-fonts": "4.0.549",
+    "@remotion/transitions": "4.0.549",
+    "@types/react": "^19.3.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "4.0.549",
+    "simple-icons": "^16.41.0",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 0, "column": 38}, "map": {"version":3,"sources":["../../../../app/shop/layout.js"],"sourcesContent":["export default function ShopLayout({children}){ return <section><h2>Shop</h2>{children}</section>; }\n"],"names":["ShopLayout","children"],"mappings":"iCAAe,SAASA,AAAW,UAACC,CAAQ,CAAC,EAAG,MAAO,CAAA,EAAA,EAAA,IAAA,EAAC,UAAA,WAAQ,CAAA,EAAA,EAAA,GAAA,EAAC,KAAA,UAAG,SAAUA,IAAqB"}},
+    {"offset": {"line": 0, "column": 174}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 181}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 208}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
+}

@@ -1,0 +1,1 @@
+import{a as e,t}from"./jsx-runtime-BAqRlXkp.js";import{t as n}from"./Counter-PXOJc5c6.js";import{t as r}from"./Price-DHd4mJgh.js";var i=t(),a=e(function({loaderData:e}){return(0,i.jsxs)(`main`,{children:[(0,i.jsx)(`h1`,{children:`Checkout today`}),(0,i.jsx)(r,{v:e.total}),(0,i.jsx)(n,{})]})});export{a as default};

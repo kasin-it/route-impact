@@ -1,0 +1,21 @@
+---
+import { render } from 'astro:content';
+import Docs from '../../layouts/Docs.astro';
+import { getDocs, type Doc } from '../../lib/docs';
+
+// /docs for the overview, /docs/<name> for every other page in src/content/docs.
+export async function getStaticPaths() {
+  return (await getDocs()).map((doc) => ({ params: { slug: doc.id === 'index' ? undefined : doc.id }, props: { doc } }));
+}
+
+interface Props {
+  doc: Doc;
+}
+
+const { doc } = Astro.props;
+const { Content } = await render(doc);
+---
+
+<Docs doc={doc}>
+  <Content />
+</Docs>

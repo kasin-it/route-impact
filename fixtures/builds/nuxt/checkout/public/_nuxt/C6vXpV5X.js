@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{d as e,f as t,m as n,t as r,x as i}from"#entry";import{t as a}from"./BxMgR9CN.js";var o={};function s(r,o){return i(),t(`main`,null,[o[0]||=e(`h1`,null,`Home`,-1),n(a)])}var c=r(o,[[`render`,s]]);export{c as default};

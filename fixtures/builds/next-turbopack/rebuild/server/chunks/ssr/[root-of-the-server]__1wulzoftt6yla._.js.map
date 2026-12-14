@@ -1,0 +1,11 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 0, "column": 39}, "map": {"version":3,"sources":["../../../../app/about/page.js"],"sourcesContent":["export default function About(){ return <main><h1>About</h1></main>; }\n"],"names":["About"],"mappings":"iCAAe,SAASA,EAAS,MAAO,CAAA,EAAA,EAAA,GAAA,EAAC,OAAA,UAAK,CAAA,EAAA,EAAA,GAAA,EAAC,KAAA,UAAG,WAAmB"}},
+    {"offset": {"line": 0, "column": 156}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 163}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 307}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 314}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 342}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
+}

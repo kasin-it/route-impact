@@ -1,0 +1,52 @@
+{
+  "routes": {
+    "/": {
+      "sourcesHash": "b909ee28348789c0",
+      "outputsHash": "8f614361f8a8fb11"
+    },
+    "/_not-found": {
+      "sourcesHash": "abee3c5455d8a167",
+      "outputsHash": "be0cd73c5e20ed24"
+    },
+    "/_global-error": {
+      "sourcesHash": "d2e911b376335f86",
+      "outputsHash": "20dad0cff91bac36"
+    },
+    "/about": {
+      "sourcesHash": "8c7cf3fd206a3db9",
+      "outputsHash": "0af094ff948d353c"
+    },
+    "/checkout": {
+      "sourcesHash": "1bcce2e6ca3f5e02",
+      "outputsHash": "c033ef9c9e894247"
+    },
+    "/dashboard/[id]": {
+      "sourcesHash": "8f54e772a19ecfed",
+      "outputsHash": "34658660b7981d0e"
+    },
+    "/shop": {
+      "sourcesHash": "73f2ae2fbcedfd14",
+      "outputsHash": "42207443b7b4bc3d"
+    },
+    "/shop/cart": {
+      "sourcesHash": "4165f95b4259d798",
+      "outputsHash": "eda17fc481f5ed8b"
+    },
+    "/legacy": {
+      "sourcesHash": "ce471c510c2517e5",
+      "outputsHash": "ca0e41be44c6ed22"
+    },
+    "_error": {
+      "sourcesHash": "7fe4121050131ea3",
+      "outputsHash": "0200bcb23d04d9c5"
+    },
+    "_app": {
+      "sourcesHash": "4022bcd358e61f30",
+      "outputsHash": "ff1a5288dd462c59"
+    },
+    "_document": {
+      "sourcesHash": "c695be4ad03b1ff2",
+      "outputsHash": "1329eb1309afcdb9"
+    }
+  }
+}

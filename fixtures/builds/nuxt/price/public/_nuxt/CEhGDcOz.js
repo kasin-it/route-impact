@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{f as e,m as t,p as n,t as r,x as i}from"#entry";import{t as a}from"./C1zILSor.js";var o={};function s(r,o){return i(),e(`main`,null,[o[0]||=n(`Shop `,-1),t(a,{v:500})])}var c=r(o,[[`render`,s]]);export{c as default};

@@ -1,0 +1,33 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/shop/layout,_N_T_/shop/page,_N_T_/shop"
+  },
+  "segmentPaths": [
+    "/_tree",
+    "/shop/__PAGE__"
+  ],
+  "prefetchHints": {
+    "hints": 64,
+    "slots": {
+      "children": {
+        "hints": 96,
+        "slots": {
+          "children": {
+            "hints": 160,
+            "slots": null
+          }
+        }
+      }
+    }
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/504809879e945688cce32d15b38a9cbb3ae335620478d81c89fa13208e5c4802/$/shop",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/shop/page"
+    },
+    "isFallback": false
+  }
+}

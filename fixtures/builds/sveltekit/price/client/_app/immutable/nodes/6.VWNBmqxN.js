@@ -1,0 +1,1 @@
+import{P as e,b as t,d as n,p as r,v as i}from"../chunks/9XOTBsMt.js";import"../chunks/CCcXZpiL.js";import{t as a}from"../chunks/Ba3YzUYq.js";var o=r(`Shop <!>`,1);function s(r){e();var s=o(),c=t(i(s));a(c,{v:500}),n(r,s)}export{s as component};

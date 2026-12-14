@@ -1,0 +1,1 @@
+import{a as e,t}from"./jsx-runtime-BAqRlXkp.js";import{t as n}from"./Counter-PXOJc5c6.js";var r=t(),i=e(function(){return(0,r.jsxs)(`main`,{children:[(0,r.jsx)(`h1`,{children:`Home`}),(0,r.jsx)(n,{})]})});export{i as default};

@@ -1,0 +1,1 @@
+{"version":3,"file":"_page.js","names":[],"sources":["../../../../../../src/routes/about/+page.js"],"sourcesContent":["export const prerender = true;\n"],"mappings":";AAAA,IAAa,YAAY"}

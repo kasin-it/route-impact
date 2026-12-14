@@ -1,0 +1,1 @@
+import{b as e,d as t,p as n,v as r}from"../chunks/9XOTBsMt.js";import"../chunks/CCcXZpiL.js";import{t as i}from"../chunks/Cm3nfs6Q.js";import{t as a}from"../chunks/CcdnOQwV.js";var o=n(`<h1 class="c svelte-jbcej5">Checkout today</h1><!><!>`,1);function s(n){var s=o(),c=e(r(s));a(c,{v:1999});var l=e(c);i(l,{}),t(n,s)}export{s as component};

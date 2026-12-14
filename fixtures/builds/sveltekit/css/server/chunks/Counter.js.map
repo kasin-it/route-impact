@@ -1,0 +1,1 @@
+{"version":3,"file":"Counter.js","names":["$.escape"],"sources":["../../../../src/lib/Counter.svelte"],"sourcesContent":["<script>let n = $state(0);</script><button onclick={()=>n++}>{n}</button>\n"],"mappings":";;AAAA,SAAA,QAAA,YAAA;CAA8D,WAAA,KAAA,WAAAA,YAAA,CAAC,EAAA,UAAA;AAA7B"}

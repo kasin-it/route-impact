@@ -1,0 +1,80 @@
+---
+// The terminal demo rendered by ../video (npm run render:header there).
+const base = '/';
+---
+
+<figure class="demo">
+  <video
+    id="demo"
+    autoplay
+    muted
+    loop
+    playsinline
+    preload="metadata"
+    poster={`${base}assets/demo-poster.png`}
+    width="1600"
+    height="1000"
+    aria-label="A terminal session. A change that should only touch /checkout is built and checked. route-impact reports that /shop changed too and fails. After the shared change is removed, the check passes. It ends with the list of supported frameworks."
+  >
+    <source src={`${base}assets/demo.mp4`} type="video/mp4" />
+  </video>
+  <figcaption>
+    <button type="button" id="demo-toggle" aria-controls="demo">Pause</button>
+    <span>31 seconds, no sound. The output is what the tool printed for the React Router sample app, shortened.</span>
+  </figcaption>
+</figure>
+
+<script>
+  // Pause and play. People who ask for less motion get it paused.
+  const video = document.querySelector<HTMLVideoElement>('#demo');
+  const toggle = document.querySelector<HTMLButtonElement>('#demo-toggle');
+  if (video && toggle) {
+    const sync = () => {
+      toggle.textContent = video.paused ? 'Play' : 'Pause';
+    };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      video.removeAttribute('autoplay');
+      video.pause();
+    }
+    toggle.addEventListener('click', () => (video.paused ? video.play() : video.pause()));
+    video.addEventListener('play', sync);
+    video.addEventListener('pause', sync);
+    sync();
+  }
+</script>
+
+<style>
+  .demo {
+    margin: clamp(32px, 5vw, 56px) 0 0;
+  }
+  video {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    border-radius: 18px;
+    border: 2px solid var(--line);
+    background: var(--surface);
+  }
+  figcaption {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  button {
+    font: inherit;
+    font-size: 15px;
+    color: var(--paper);
+    background: var(--surface);
+    border: 2px solid var(--line);
+    border-radius: 8px;
+    padding: 5px 14px;
+    cursor: pointer;
+  }
+  button:hover {
+    border-color: var(--muted);
+  }
+</style>

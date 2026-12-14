@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{d as e,f as t,m as n,t as r,x as i}from"#entry";import{t as a}from"./DwedN5G-.js";import{t as o}from"./BxMgR9CN.js";var s={};function c(r,s){return i(),t(`main`,null,[s[0]||=e(`h1`,{class:`c`},`Checkout today`,-1),n(a,{v:1999}),n(o)])}var l=r(s,[[`render`,c],[`__scopeId`,`data-v-c1d5d0ae`]]);export{l as default};

@@ -1,0 +1,1 @@
+import{P as e,d as t,m as n}from"../chunks/9XOTBsMt.js";import"../chunks/CCcXZpiL.js";function r(r){e();var i=n(`Cart`);t(r,i)}export{r as component};

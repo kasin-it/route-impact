@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{d as e,f as t,t as n,x as r}from"#entry";var i={};function a(n,i){return r(),t(`main`,null,[...i[0]||=[e(`h1`,null,`About`,-1)]])}var o=n(i,[[`render`,a]]);export{o as default};

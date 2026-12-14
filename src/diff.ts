@@ -1,0 +1,278 @@
+import path from 'node:path';
+import type { AssetChange, AssetRole, BuildModel, DiffResult, OpaqueBundle, RouteAsset, RouteDiff } from './types.ts';
+import { changedSources, normalizeBuild, type FileFacts, type NormalizedBuild } from './normalize.ts';
+
+interface RouteEntry {
+  id: string;
+  /** The file's own id, used to look up which routes load it (differs from `id` for paired anonymous files). */
+  usageId: string;
+  hash: string;
+  file: string;
+  role: AssetRole;
+  segment?: string;
+  anonymous: boolean;
+}
+
+/**
+ * Files without a stable name (content-hashed names only) get an id from
+ * their content, so a modified one shows up as one removed and one added.
+ * When a route lost exactly one and gained exactly one such file of the same
+ * kind and role, treat it as one modified file and compare the two directly.
+ */
+function pairAnonymous(ea: Map<string, RouteEntry>, eb: Map<string, RouteEntry>, na: NormalizedBuild, nb: NormalizedBuild): void {
+  const group = (e: RouteEntry) => `${e.id.split('@')[0]}|${e.role}|${e.segment ?? ''}`;
+  const removed = new Map<string, RouteEntry[]>();
+  const added = new Map<string, RouteEntry[]>();
+  for (const [id, e] of ea) if (e.anonymous && !eb.has(id)) removed.set(group(e), [...(removed.get(group(e)) ?? []), e]);
+  for (const [id, e] of eb) if (e.anonymous && !ea.has(id)) added.set(group(e), [...(added.get(group(e)) ?? []), e]);
+  for (const [g, rs] of removed) {
+    const as = added.get(g);
+    if (rs.length !== 1 || as?.length !== 1) continue;
+    const r = rs[0]!;
+    const a = as[0]!;
+    const pairedId = `${r.id.split('@')[0]} (${path.posix.basename(a.file)})`;
+    ea.delete(r.id);
+    eb.delete(a.id);
+    ea.set(pairedId, { ...r, id: pairedId });
+    eb.set(pairedId, { ...a, id: pairedId });
+  }
+  void na;
+  void nb;
+}
+
+/** Role precedence when the same file reaches a route by several paths. */
+const ROLE_RANK: Record<AssetRole, number> = { page: 0, layout: 1, css: 2, client: 3, server: 4, runtime: 5, prerender: 6 };
+
+function routeEntries(nb: NormalizedBuild, assets: RouteAsset[]): Map<string, RouteEntry> {
+  const out = new Map<string, RouteEntry>();
+  for (const asset of assets) {
+    const facts = nb.files.get(asset.file);
+    if (!facts) continue;
+    const prev = out.get(facts.id);
+    if (prev && ROLE_RANK[prev.role] <= ROLE_RANK[asset.role]) continue;
+    out.set(facts.id, { id: facts.id, usageId: facts.id, hash: facts.hash, file: facts.rel, role: asset.role, segment: asset.segment, anonymous: facts.anonymous });
+  }
+  return out;
+}
+
+function usage(nb: NormalizedBuild): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>();
+  for (const r of nb.model.routes) {
+    for (const id of routeEntries(nb, r.assets).keys()) {
+      const set = out.get(id) ?? new Set<string>();
+      set.add(r.route);
+      out.set(id, set);
+    }
+  }
+  return out;
+}
+
+const ROLE_LABEL: Record<AssetRole, string> = {
+  page: 'page code',
+  layout: 'layout',
+  runtime: 'framework runtime',
+  client: 'client chunk',
+  css: 'stylesheet',
+  server: 'server code',
+  prerender: 'prerendered output',
+};
+
+function describe(c: AssetChange, totalRoutes: number): string {
+  const what = `${ROLE_LABEL[c.role]} ${c.segment && c.role === 'layout' ? `${c.segment} ` : ''}${c.change === 'modified' ? 'changed' : c.change}: ${c.id}`;
+  const parts = [what];
+  const html = c.sources?.filter((x) => x.startsWith('(html) ')).map((x) => x.slice(7));
+  const mods = c.sources?.filter((x) => !x.startsWith('(html) '));
+  if (html?.length) parts.push(`${html.join(', ')} changed`);
+  if (mods?.length) parts.push(`modules: ${mods.slice(0, 5).join(', ')}${mods.length > 5 ? ', …' : ''}`);
+  if (c.global && totalRoutes > 1) parts.push('used by every route');
+  else if (c.sharedWith.length) {
+    const shown = c.sharedWith.slice(0, 6).join(', ');
+    parts.push(`also used by ${shown}${c.sharedWith.length > 6 ? ` (+${c.sharedWith.length - 6} more)` : ''}`);
+  }
+  if (c.attribution === 'region') parts.push('attributed from module markers in a shared bundle');
+  if (c.attribution === 'unknown') parts.push('shared bundle: cannot tell which routes this module affects');
+  return parts.join(' — ');
+}
+
+export interface DiffOptions {
+  /** Labels for the report; default to the build roots. */
+  baseLabel?: string;
+  headLabel?: string;
+}
+
+/** Compares two builds of the same app and reports, per route, whether its output changed and why. */
+export function diffBuilds(base: BuildModel, head: BuildModel, options: DiffOptions = {}): DiffResult {
+  const na = normalizeBuild(base);
+  const nb = normalizeBuild(head);
+  const usageA = usage(na);
+  const usageB = usage(nb);
+  const opaqueA = new Map(base.opaque.map((o) => [o.file, o]));
+  const opaqueB = new Map(head.opaque.map((o) => [o.file, o]));
+  const routesA = new Map(base.routes.map((r) => [r.route, r]));
+  const routesB = new Map(head.routes.map((r) => [r.route, r]));
+  const allRoutes = [...new Set([...routesA.keys(), ...routesB.keys()])].sort(compareRoutes);
+  const regionCache = new Map<string, string[] | undefined>();
+
+  const sourcesFor = (relA: string, relB: string): string[] | undefined => {
+    const key = `${relA}\0${relB}`;
+    if (!regionCache.has(key)) regionCache.set(key, changedSources(na, relA, nb, relB));
+    return regionCache.get(key);
+  };
+
+  const routes: RouteDiff[] = [];
+  for (const route of allRoutes) {
+    const ra = routesA.get(route);
+    const rb = routesB.get(route);
+    if (!ra || !rb) {
+      routes.push({
+        route,
+        status: ra ? 'removed' : 'added',
+        reasons: [ra ? 'route no longer exists in the head build' : 'new route in the head build'],
+        changes: [],
+      });
+      continue;
+    }
+    const ea = routeEntries(na, ra.assets);
+    const eb = routeEntries(nb, rb.assets);
+    pairAnonymous(ea, eb, na, nb);
+    const changes: AssetChange[] = [];
+    for (const id of new Set([...ea.keys(), ...eb.keys()])) {
+      const a = ea.get(id);
+      const b = eb.get(id);
+      if (a && b && a.hash === b.hash) continue;
+      const ref = (b ?? a)!;
+      const useMap = b ? usageB : usageA;
+      const users = useMap.get(b ? b.usageId : a!.usageId) ?? new Set<string>();
+      const total = b ? head.routes.length : base.routes.length;
+      const change: AssetChange = {
+        id,
+        file: ref.file,
+        role: ref.role,
+        segment: ref.segment,
+        change: a && b ? 'modified' : b ? 'added' : 'removed',
+        sharedWith: [...users].filter((u) => u !== route).sort(compareRoutes),
+        global: users.size === total,
+      };
+      const opaque: OpaqueBundle | undefined = (b ? opaqueB : opaqueA).get(ref.file);
+      const regions = a && b ? sourcesFor(a.file, b.file) : undefined;
+      if (regions?.length) change.sources = regions;
+      if (opaque) {
+        const verdict = attributeOpaque(route, regions, opaque);
+        if (verdict === 'not-this-route') continue;
+        change.attribution = verdict;
+      }
+      changes.push(change);
+    }
+    changes.sort((x, y) => ROLE_RANK[x.role] - ROLE_RANK[y.role] || x.id.localeCompare(y.id));
+    const definite = changes.filter((c) => c.attribution !== 'unknown');
+    const status = definite.length ? 'changed' : changes.length ? 'indeterminate' : 'unchanged';
+    const total = head.routes.length;
+    const reasons = changes.map((c) => describe(c, total));
+    if (status === 'changed' && definite.every((c) => c.role === 'prerender')) {
+      reasons.unshift('only prerendered output changed (build-time data or rendering), no code change');
+    }
+    routes.push({ route, status, reasons, changes });
+  }
+
+  // Cross-check with the framework's own per-route hashes when both builds have them.
+  if (base.frameworkRouteHashes && head.frameworkRouteHashes) {
+    for (const r of routes) {
+      const ha = base.frameworkRouteHashes[r.route];
+      const hb = head.frameworkRouteHashes[r.route];
+      if (ha === undefined || hb === undefined || r.status === 'added' || r.status === 'removed') continue;
+      const frameworkChanged = ha !== hb;
+      const ours = r.status !== 'unchanged';
+      r.frameworkCheck = frameworkChanged === ours ? 'agrees' : 'disagrees';
+    }
+  }
+
+  const unattributed = unattributedChanges(na, nb, usageA, usageB);
+  const summary = {
+    changed: routes.filter((r) => r.status === 'changed').map((r) => r.route),
+    indeterminate: routes.filter((r) => r.status === 'indeterminate').map((r) => r.route),
+    added: routes.filter((r) => r.status === 'added').map((r) => r.route),
+    removed: routes.filter((r) => r.status === 'removed').map((r) => r.route),
+    unchanged: routes.filter((r) => r.status === 'unchanged').length,
+  };
+  const notes = [...new Set([...base.notes, ...head.notes])];
+  if (base.projectDir && head.projectDir && base.projectDir !== head.projectDir) {
+    notes.push(
+      head.bundler === 'webpack'
+        ? `base and head were built in different directories (${base.projectDir} vs ${head.projectDir}); webpack module ids depend on the absolute path, so unrelated routes can show as changed. Build both at the same path (e.g. one CI workspace, or a git worktree at a fixed path).`
+        : `base and head were built in different directories (${base.projectDir} vs ${head.projectDir}); if unexpected routes changed, check that both builds used the same workspace root and env.`,
+    );
+  }
+  if (base.frameworkVersion && head.frameworkVersion && base.frameworkVersion !== head.frameworkVersion) {
+    notes.push(`framework version differs: ${base.frameworkVersion} → ${head.frameworkVersion}; expect widespread changes`);
+  }
+  return {
+    schema: 'route-impact/diff-1',
+    framework: head.framework,
+    frameworkVersion: head.frameworkVersion,
+    base: options.baseLabel ?? base.root,
+    head: options.headLabel ?? head.root,
+    routes,
+    unattributed,
+    summary,
+    notes,
+  };
+}
+
+/**
+ * Decides whether a changed shared bundle affects `route`, using the source
+ * modules that changed inside it.
+ */
+function attributeOpaque(
+  route: string,
+  regions: string[] | undefined,
+  opaque: OpaqueBundle,
+): 'region' | 'unknown' | 'not-this-route' {
+  // No module markers, or the change sits outside every module block (bundle glue): can't attribute.
+  if (!regions || regions.length === 0 || !opaque.sourceRoutes) return 'unknown';
+  let unknown = false;
+  for (const source of regions) {
+    const users = lookupSource(opaque.sourceRoutes, source);
+    if (!users) unknown = true;
+    else if (users.includes(route)) return 'region';
+  }
+  return unknown ? 'unknown' : 'not-this-route';
+}
+
+function lookupSource(map: Record<string, string[]>, source: string): string[] | undefined {
+  if (map[source]) return map[source];
+  // Marker paths may be relative to another root (`app/x.jsx` vs `../app/x.jsx`) and keys may omit extensions.
+  const strip = (p: string) => p.replace(/^(?:\.\.?\/)+/, '').replace(/\.(?:[mc]?[jt]sx?|vue|svelte)$/, '');
+  const clean = strip(source);
+  for (const [k, v] of Object.entries(map)) {
+    if (k.startsWith('stem:')) continue;
+    const kc = strip(k);
+    if (kc === clean || kc.endsWith('/' + clean) || clean.endsWith('/' + kc)) return v;
+  }
+  // Shared modules: match the client chunk named after the module (`Price.jsx` → `Price-<hash>.js`).
+  const stem = clean.split('/').pop()!;
+  return map[`stem:${stem}`];
+}
+
+function unattributedChanges(
+  na: NormalizedBuild,
+  nb: NormalizedBuild,
+  usageA: Map<string, Set<string>>,
+  usageB: Map<string, Set<string>>,
+): DiffResult['unattributed'] {
+  const out: DiffResult['unattributed'] = [];
+  const seen = new Set<string>();
+  const consider = (id: string, a: FileFacts | undefined, b: FileFacts | undefined) => {
+    if (seen.has(id)) return;
+    seen.add(id);
+    if (usageA.has(id) || usageB.has(id)) return;
+    if (a && b && a.hash === b.hash) return;
+    out.push({ id, file: (b ?? a)!.rel, change: a && b ? 'modified' : b ? 'added' : 'removed' });
+  };
+  for (const [id, b] of nb.byId) consider(id, na.byId.get(id), b);
+  for (const [id, a] of na.byId) consider(id, a, nb.byId.get(id));
+  return out.sort((x, y) => x.id.localeCompare(y.id));
+}
+
+export function compareRoutes(a: string, b: string): number {
+  return a.localeCompare(b, 'en');
+}

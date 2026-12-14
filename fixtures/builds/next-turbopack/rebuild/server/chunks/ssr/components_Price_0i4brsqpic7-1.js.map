@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 0, "column": 39}, "map": {"version":3,"sources":["../../../../components/Price.js"],"sourcesContent":["'use client';\nexport default function Price({v}) { return <span>${(v/100).toFixed(4)}</span>; }\n"],"names":["Price","v","toFixed"],"mappings":"kCACe,SAASA,AAAM,GAACC,CAAC,CAAC,EAAI,MAAO,CAAA,EAAA,EAAA,IAAA,EAAC,OAAA,WAAK,IAAE,CAACA,EAAE,GAAG,EAAEC,OAAO,CAAC,KAAY"}},
+    {"offset": {"line": 0, "column": 153}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
+}

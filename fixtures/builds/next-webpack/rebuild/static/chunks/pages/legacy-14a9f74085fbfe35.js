@@ -1,0 +1,1 @@
+(self.webpackChunk_N_E=self.webpackChunk_N_E||[]).push([[357],{6016:(e,_,n)=>{(window.__NEXT_P=window.__NEXT_P||[]).push(["/legacy",function(){return n(8047)}])},8047:(e,_,n)=>{"use strict";n.r(_),n.d(_,{default:()=>c});var u=n(7876);function c(){return(0,u.jsx)("div",{children:"Legacy page"})}}},e=>{e.O(0,[636,593,792],()=>e(e.s=6016)),_N_E=e.O()}]);

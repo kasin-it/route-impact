@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "run": {
+    "results": [
+      {
+        "testId": "tests/checkout.e2e.ts::pays", "file": "tests/checkout.e2e.ts", "kind": "test",
+        "source": { "file": "tests/checkout.e2e.ts", "line": 2, "column": 1 }, "status": "passed",
+        "attempts": [{ "status": "passed", "steps": [
+          { "api": "app.open", "label": "/shop/cart", "screen": { "location": "http://localhost:3000/shop/cart" }, "events": [] },
+          { "api": "agent.act", "label": "check out", "screen": { "location": "http://localhost:3000/checkout?step=2" },
+            "events": [{ "kind": "navigation", "detail": "navigated to http://localhost:3000/checkout" }] }
+        ] }]
+      },
+      {
+        "testId": "tests/about.e2e.ts::shows%20about", "file": "tests/about.e2e.ts", "kind": "test",
+        "source": { "file": "tests/about.e2e.ts", "line": 1, "column": 1 }, "status": "passed",
+        "attempts": [{ "status": "passed", "steps": [
+          { "api": "app.open", "label": "/about", "screen": { "location": "http://localhost:3000/about" }, "events": [
+            { "kind": "navigation", "detail": "a background tab navigated to https://example.com/elsewhere" } ] }
+        ] }]
+      },
+      {
+        "testId": "tests/dashboard.e2e.ts::opens%20a%20dashboard", "file": "tests/dashboard.e2e.ts", "kind": "test",
+        "source": { "file": "tests/dashboard.e2e.ts", "line": 1, "column": 1 }, "status": "passed",
+        "attempts": [{ "status": "passed", "steps": [
+          { "api": "app.open", "label": "/dashboard/42", "screen": { "location": "http://localhost:3000/dashboard/42" }, "events": [] }
+        ] }]
+      },
+      {
+        "testId": "tests/flaky.e2e.ts::fails%20half%20way", "file": "tests/flaky.e2e.ts", "kind": "test",
+        "source": { "file": "tests/flaky.e2e.ts", "line": 1, "column": 1 }, "status": "failed",
+        "attempts": [{ "status": "failed", "steps": [
+          { "api": "app.open", "label": "/about", "events": [] }
+        ] }]
+      }
+    ]
+  }
+}

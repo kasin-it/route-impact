@@ -1,0 +1,58 @@
+# Example: verify that a PR changes only the routes it says it does, and run
+# only the e2e tests that visit changed routes.
+#
+# Both builds happen in the same workspace path (webpack module ids depend on it):
+# build the base, move its output aside, then build the PR.
+name: route-impact
+on: pull_request
+
+jobs:
+  route-impact:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # e2e's --changed-since needs history
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Build base
+        run: |
+          git checkout ${{ github.event.pull_request.base.sha }}
+          npm ci
+          npm run build
+          mv .next "$RUNNER_TEMP/base-build"
+
+      - name: Build PR
+        run: |
+          git checkout ${{ github.event.pull_request.head.sha }}
+          npm ci
+          npm run build
+
+      - name: Route diff
+        run: |
+          npx route-impact diff "$RUNNER_TEMP/base-build" .next --format json --out .route-impact/diff.json
+          npx route-impact diff "$RUNNER_TEMP/base-build" .next --format markdown > route-impact.md
+          cat route-impact.md >> "$GITHUB_STEP_SUMMARY"
+
+      # Optional: fail when routes outside the PR's declared scope changed.
+      # Here the expected routes come from a PR label like `routes:/checkout,/cart`.
+      - name: Verify scope
+        if: contains(join(github.event.pull_request.labels.*.name, ','), 'routes:')
+        env:
+          # Through env, never inlined into the script: label text is user input.
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+        run: |
+          set -f  # labels may hold globs like /shop/*; don't expand them
+          ARGS=()
+          for label in $LABELS; do
+            case "$label" in routes:*) IFS=',' read -ra rs <<< "${label#routes:}"; for r in "${rs[@]}"; do ARGS+=(--expect "$r"); done ;; esac
+          done
+          npx route-impact verify "$RUNNER_TEMP/base-build" .next "${ARGS[@]}"
+
+      # Optional: e2e with the route-impact filter in e2e.config.ts.
+      # The test→view map comes from a nightly full run (routeIndexReporter), stored as an artifact.
+      - name: e2e (only tests on changed routes)
+        run: npx e2e run --changed-since origin/${{ github.base_ref }} --strict-cache

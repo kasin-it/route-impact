@@ -1,0 +1,21 @@
+{
+  "name": "route-impact-example-react-router",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "react-router build",
+    "demo": "node demo.mjs"
+  },
+  "dependencies": {
+    "@react-router/dev": "^8.5.4",
+    "@react-router/node": "^8.5.4",
+    "isbot": "^5.2.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.4",
+    "vite": "^8.4.3"
+  },
+  "devDependencies": {
+    "route-impact": "file:../.."
+  }
+}

@@ -1,0 +1,1 @@
+import{a as Jy,c as nk,i as If,n as Df,o as Mf,s as Mm,t as $v}from"./main-FPCXCQNX.js";var c=class t{v=nk(0);static ɵfac=function(e){return new(e||t)};static ɵcmp=Jy({type:t,selectors:[[`app-price`]],inputs:{v:[1,`v`]},decls:2,vars:1,template:function(e,d){e&1&&(If(0,`span`),$v(1),Df()),e&2&&(Mm(),Mf((d.v()/100).toFixed(3)))},encapsulation:2})};export{c as t};

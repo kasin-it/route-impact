@@ -1,0 +1,74 @@
+---
+// Commands to copy. A row can carry a comment, which is shown but not copied.
+type Row = string | { cmd: string; comment: string };
+
+interface Props {
+  rows: Row[];
+}
+
+const rows = Astro.props.rows.map((row) => (typeof row === 'string' ? { cmd: row, comment: '' } : row));
+// Comments line up after the longest command that has one.
+const width = Math.max(0, ...rows.filter((row) => row.comment).map((row) => row.cmd.length)) + 3;
+const html = rows
+  .map((row) => {
+    const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return row.comment ? `${esc(row.cmd.padEnd(width))}<span class="mu"># ${esc(row.comment)}</span>` : esc(row.cmd);
+  })
+  .join('\n');
+const copy = rows.map((row) => row.cmd).join('\n');
+---
+
+<figure class="cmd">
+  <pre set:html={html} />
+  <button type="button" data-copy={copy}>Copy</button>
+</figure>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy ?? '');
+        button.textContent = 'Copied';
+      } catch {
+        button.textContent = 'Select and copy';
+      }
+      setTimeout(() => {
+        button.textContent = 'Copy';
+      }, 1600);
+    });
+  }
+</script>
+
+<style>
+  .cmd {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    margin: 0;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    background: #0d1211;
+    min-width: 0;
+  }
+  pre {
+    margin: 0;
+    padding: 15px 18px;
+    font-size: 14.5px;
+    line-height: 1.7;
+    overflow-x: auto;
+  }
+  button {
+    margin: 9px 9px 9px 0;
+    font: inherit;
+    font-size: 14px;
+    color: var(--paper);
+    background: var(--raised);
+    border: 2px solid var(--line);
+    border-radius: 8px;
+    padding: 4px 12px;
+    cursor: pointer;
+  }
+  button:hover {
+    border-color: var(--muted);
+  }
+</style>

@@ -1,0 +1,1 @@
+import{a as Jy,i as If,n as Df,t as $v}from"./main-FPCXCQNX.js";var c=class e{static ɵfac=function(t){return new(t||e)};static ɵcmp=Jy({type:e,selectors:[[`app-about`]],decls:2,vars:0,consts:[[1,`c`]],template:function(t,r){t&1&&(If(0,`h1`,0),$v(1,`About`),Df())},styles:[`.c[_ngcontent-%COMP%]{color:red}`]})};export{c as About};

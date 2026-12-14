@@ -1,0 +1,1 @@
+import{a as e,t}from"./jsx-runtime-BAqRlXkp.js";import{t as n}from"./Price-D1YRoO3a.js";var r=t(),i=e(function(){return(0,r.jsxs)(`main`,{children:[`Shop `,(0,r.jsx)(n,{v:500})]})});export{i as default};

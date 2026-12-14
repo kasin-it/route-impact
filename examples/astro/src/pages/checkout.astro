@@ -1,0 +1,5 @@
+---
+import Base from '../layouts/Base.astro'; import Counter from '../components/Counter.jsx'; import Price from '../components/Price.jsx';
+---
+<Base><h1 class="c">Checkout now</h1><Price v={1999} client:visible/><Counter client:load/></Base>
+<style>.c{color:red}</style>

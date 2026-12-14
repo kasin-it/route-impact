@@ -1,0 +1,39 @@
+---
+import { Font } from 'astro:assets';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+  /** The page's own path, for the canonical link. */
+  path: string;
+  /** Path of the page's Markdown version. */
+  markdown: string;
+  /** Schema.org data describing the page. */
+  jsonLd: Record<string, unknown>;
+}
+
+const { title, description, path, markdown, jsonLd } = Astro.props;
+const canonical = new URL(path, Astro.site).href;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <!-- For agents: this page as Markdown, and the index of all documentation. -->
+    <link rel="alternate" type="text/markdown" href={markdown} title="This page as Markdown" />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt: documentation index for AI agents" />
+    <script type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', url: canonical, ...jsonLd })} />
+    <Font cssVariable="--font-display" preload />
+    <Font cssVariable="--font-sans" />
+    <Font cssVariable="--font-mono" />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

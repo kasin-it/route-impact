@@ -1,0 +1,3 @@
+{ "schemaVersion": "trace-1", "createdAt": "2026-12-01T00:00:00.000Z",
+  "payload": { "recordedFor": { "testId": "tests/checkout.e2e.ts::pays" }, "startPath": "/shop/cart", "endPath": "/checkout",
+    "actions": [{ "name": "tap" }, { "name": "navigate", "url": "/checkout" }] } }

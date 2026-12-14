@@ -1,0 +1,1 @@
+import{M as e,P as t,t as n}from"./jsx-runtime-BAqRlXkp.js";var r=t(e(),1),i=n();function a(){let[e,t]=(0,r.useState)(0);return(0,i.jsx)(`button`,{onClick:()=>t(e+1),children:e})}export{a as t};

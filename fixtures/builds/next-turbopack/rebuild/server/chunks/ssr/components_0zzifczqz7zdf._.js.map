@@ -1,0 +1,9 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 0, "column": 45}, "map": {"version":3,"sources":["../../../../components/Counter.js"],"sourcesContent":["'use client';\nimport { useState } from 'react';\nexport default function Counter({label}) { const [n,setN]=useState(0); return <button onClick={()=>setN(n+1)}>{label} {n}</button>; }\n"],"names":["Counter","label","n","setN","onClick"],"mappings":"iBACA,EAAA,EAAA,CAAA,CAAA,wBACe,SAASA,AAAQ,OAACC,CAAK,CAAC,EAAI,GAAM,CAACC,EAAEC,EAAK,CAAC,CAAA,EAAA,EAAA,QAAQ,EAAC,GAAI,MAAO,CAAA,EAAA,EAAA,IAAA,EAAC,SAAA,CAAOC,QAAS,IAAID,EAAKD,EAAE,aAAKD,EAAM,IAAEC,IAAa"}},
+    {"offset": {"line": 0, "column": 209}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 220}, "map": {"version":3,"sources":["../../../../components/Price.js"],"sourcesContent":["'use client';\nexport default function Price({v}) { return <span>${(v/100).toFixed(4)}</span>; }\n"],"names":["Price","v","toFixed"],"mappings":"kCACe,SAASA,AAAM,GAACC,CAAC,CAAC,EAAI,MAAO,CAAA,EAAA,EAAA,IAAA,EAAC,OAAA,WAAK,IAAE,CAACA,EAAE,GAAG,EAAEC,OAAO,CAAC,KAAY"}},
+    {"offset": {"line": 0, "column": 334}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
+}

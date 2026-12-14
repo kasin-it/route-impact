@@ -1,0 +1,11 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 0, "column": 39}, "map": {"version":3,"sources":["../../../../app/dashboard/%5Bid%5D/page.js"],"sourcesContent":["export const dynamic = 'force-dynamic';\nexport default async function D({params}){ const {id}=await params; return <main>Dash {id}</main>; }\n"],"names":["dynamic","D","params","id"],"mappings":"iCACe,eAAeC,AAAE,QAACC,CAAM,CAAC,EAAG,GAAM,IAACC,CAAE,CAAC,CAAC,MAAMD,EAAQ,MAAO,CAAA,EAAA,EAAA,IAAA,EAAC,OAAA,WAAK,QAAMC,IAAY,cAD5E"}},
+    {"offset": {"line": 0, "column": 196}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 203}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 347}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}},
+    {"offset": {"line": 0, "column": 352}, "map": {"version":3,"sources":[],"names":[],"mappings":""}},
+    {"offset": {"line": 0, "column": 380}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
+}

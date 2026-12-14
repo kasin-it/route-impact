@@ -1,0 +1,2 @@
+import './polyfills.server.mjs';
+import{a as s}from"./chunk-OUS7NBDA.mjs";import{Ea as o,Fa as i,Ga as a,Ha as p,Ka as r,ma as n,va as c}from"./chunk-7GIKGB3N.mjs";import"./chunk-KYQQYI4M.mjs";var m=class t{static \u0275fac=function(e){return new(e||t)};static \u0275cmp=c({type:t,selectors:[["app-checkout"]],decls:3,vars:1,consts:[[1,"c"],[3,"v"]],template:function(e,u){e&1&&(i(0,"h1",0),r(1,"Checkout now"),a(),p(2,"app-price",1)),e&2&&(n(2),o("v",1999))},dependencies:[s],styles:[".c[_ngcontent-%COMP%]{color:red}"]})};export{m as Checkout};

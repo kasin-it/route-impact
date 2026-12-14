@@ -1,0 +1,17 @@
+{
+  "name": "route-impact-example-nuxt",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "nuxt build",
+    "demo": "node demo.mjs"
+  },
+  "dependencies": {
+    "nuxt": "^4.7.1",
+    "vue": "^3.5.47",
+    "vue-router": "^5.7.1"
+  },
+  "devDependencies": {
+    "route-impact": "file:../.."
+  }
+}

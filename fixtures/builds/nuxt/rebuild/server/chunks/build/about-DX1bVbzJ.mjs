@@ -1,0 +1,36 @@
+import { _ as _plugin_vue_export_helper_default } from '../virtual/entry.mjs';
+import { P as ssrRenderAttrs, B as useSSRContext } from '../_/vue.mjs';
+import '../nitro/nitro.mjs';
+import 'unhead/server';
+import 'unhead/legacy';
+import 'unhead/plugins';
+import 'node:http';
+import 'node:https';
+import 'node:events';
+import 'node:buffer';
+import 'node:fs';
+import 'node:path';
+import 'node:crypto';
+import 'node:url';
+import '../routes/renderer.mjs';
+import 'vue-bundle-renderer/runtime';
+import 'nostics';
+import 'devalue';
+import 'nostics/formatters/ansi';
+import 'vue-router';
+import 'unhead/utils';
+
+var _sfc_main = {};
+function _sfc_ssrRender(_ctx, _push, _parent, _attrs) {
+  _push(`<main${ssrRenderAttrs(_attrs)}><h1>About</h1></main>`);
+}
+var _sfc_setup = _sfc_main.setup;
+_sfc_main.setup = (props, ctx) => {
+  const ssrContext = useSSRContext();
+  (ssrContext.modules || (ssrContext.modules = /* @__PURE__ */ new Set())).add("pages/about.vue");
+  return _sfc_setup ? _sfc_setup(props, ctx) : void 0;
+};
+var about_default = /* @__PURE__ */ _plugin_vue_export_helper_default(_sfc_main, [["ssrRender", _sfc_ssrRender]]);
+
+export { about_default as default };
+//# sourceMappingURL=about-DX1bVbzJ.mjs.map

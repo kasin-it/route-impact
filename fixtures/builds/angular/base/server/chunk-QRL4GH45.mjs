@@ -1,0 +1,2 @@
+import './polyfills.server.mjs';
+import{Ia as n,Ja as a,Ka as s,va as o}from"./chunk-7GIKGB3N.mjs";import"./chunk-KYQQYI4M.mjs";var c=class e{static \u0275fac=function(t){return new(t||e)};static \u0275cmp=o({type:e,selectors:[["app-about"]],decls:2,vars:0,consts:[[1,"c"]],template:function(t,r){t&1&&(n(0,"h1",0),s(1,"About"),a())},styles:[".c[_ngcontent-%COMP%]{color:red}"]})};export{c as About};

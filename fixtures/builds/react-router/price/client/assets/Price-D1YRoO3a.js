@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-BAqRlXkp.js";var t=e();function n({v:e}){return(0,t.jsxs)(`span`,{children:[`$`,(e/100).toFixed(9)]})}export{n as t};

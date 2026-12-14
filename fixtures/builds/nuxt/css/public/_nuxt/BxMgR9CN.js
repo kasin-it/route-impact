@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{D as e,O as t,f as n,k as r,x as i}from"#entry";var a={__name:`Counter`,setup(a){let o=e(0);return(e,a)=>(i(),n(`button`,{onClick:a[0]||=e=>o.value++},r(t(o)),1))}};export{a as t};

@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 0, "column": 39}, "map": {"version":3,"sources":["../../../../components/Counter.js"],"sourcesContent":["'use client';\nimport { useState } from 'react';\nexport default function Counter({label}) { const [n,setN]=useState(0); return <button onClick={()=>setN(n+1)}>{label} {n}</button>; }\n"],"names":["Counter","label","n","setN","onClick"],"mappings":"iBACA,EAAA,EAAA,CAAA,CAAA,wBACe,SAASA,AAAQ,OAACC,CAAK,CAAC,EAAI,GAAM,CAACC,EAAEC,EAAK,CAAC,CAAA,EAAA,EAAA,QAAQ,EAAC,GAAI,MAAO,CAAA,EAAA,EAAA,IAAA,EAAC,SAAA,CAAOC,QAAS,IAAID,EAAKD,EAAE,aAAKD,EAAM,IAAEC,IAAa"}},
+    {"offset": {"line": 0, "column": 203}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
+}

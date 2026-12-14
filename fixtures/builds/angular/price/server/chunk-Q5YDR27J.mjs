@@ -1,0 +1,2 @@
+import './polyfills.server.mjs';
+import{a as r}from"./chunk-OUS7NBDA.mjs";import{Ea as p,Fa as i,Ga as a,Ha as s,Ka as c,ma as n,va as o}from"./chunk-7GIKGB3N.mjs";import"./chunk-KYQQYI4M.mjs";var m=class t{static \u0275fac=function(e){return new(e||t)};static \u0275cmp=o({type:t,selectors:[["app-shop"]],decls:3,vars:1,consts:[[1,"c"],[3,"v"]],template:function(e,f){e&1&&(i(0,"h1",0),c(1,"Shop"),a(),s(2,"app-price",1)),e&2&&(n(2),p("v",1999))},dependencies:[r],styles:[".c[_ngcontent-%COMP%]{color:red}"]})};export{m as Shop};

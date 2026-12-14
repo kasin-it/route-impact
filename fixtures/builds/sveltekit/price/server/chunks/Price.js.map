@@ -1,0 +1,1 @@
+{"version":3,"file":"Price.js","names":["$.escape"],"sources":["../../../../src/lib/Price.svelte"],"sourcesContent":["<script>let { v } = $props();</script><span>${(v/100).toFixed(9)}</span>\n"],"mappings":";;;CAAA,WAAA,WAAA,eAAA;EAAQ,IAAI,EAAE,MAAG;EAA6B,WAAA,KAAA,UAAAA,aAAC,IAAE,IAAA,CAAK,QAAQ,CAAC,CAAC,EAAA,QAAA;CAA3B,CAAC"}

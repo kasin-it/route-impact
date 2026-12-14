@@ -1,0 +1,1 @@
+import{n as e}from"./hooks.DwYrQgYV.js";import{t}from"./jsxRuntime.8fyodUjH.js";function n(){let[n,r]=e(0);return t(`button`,{onClick:()=>r(n+1),children:n})}export{n as default};

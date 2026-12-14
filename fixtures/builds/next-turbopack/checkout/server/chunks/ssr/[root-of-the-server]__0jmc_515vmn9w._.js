@@ -1,0 +1,3 @@
+module.exports=[35312,a=>{"use strict";var b=a.i(7997);a.s(["default",0,async function({params:a}){let{id:c}=await a;return(0,b.jsxs)("main",{children:["Dash ",c]})},"dynamic",0,"force-dynamic"])},93695,(a,b,c)=>{b.exports=a.x("next/dist/shared/lib/no-fallback-error.external.js",()=>require("next/dist/shared/lib/no-fallback-error.external.js"))},695,function(a){a.n(a.i(35312))}];
+
+//# sourceMappingURL=%5Broot-of-the-server%5D__0jmc_515vmn9w._.js.map

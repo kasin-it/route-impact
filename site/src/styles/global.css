@@ -1,0 +1,219 @@
+:root {
+  --ink: #0a0d0c;
+  --surface: #111715;
+  --raised: #18201d;
+  --line: #26332e;
+  --paper: #f1eee6;
+  --ink-on-paper: #161a18;
+  --soft: #c9cec7;
+  --muted: #8b968f;
+  --dim: #55615b;
+  --lime: #c6f35e;
+  --coral: #ff5c4d;
+  --amber: #ffb547;
+  --page: 1180px;
+  --gutter: clamp(20px, 4vw, 48px);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--ink);
+  color: var(--paper);
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  background-image: radial-gradient(var(--line) 1.2px, transparent 1.2px);
+  background-size: 40px 40px;
+}
+
+a {
+  color: var(--paper);
+  text-decoration-color: var(--lime);
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+}
+
+a:hover {
+  color: var(--lime);
+}
+
+:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+code,
+pre {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+}
+
+p {
+  margin: 0;
+  max-width: 62ch;
+}
+
+/* The display face is the human voice: headings and margin notes. */
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  margin: 0;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: clamp(30px, 3.8vw, 50px);
+  line-height: 1.04;
+  max-width: 18ch;
+}
+
+h3 {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 20px;
+  margin: 0 0 12px;
+}
+
+.wrap {
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+.section {
+  padding-block: clamp(48px, 7vw, 96px);
+  border-top: 2px solid var(--line);
+}
+
+.intro {
+  display: grid;
+  gap: 18px;
+  margin-bottom: clamp(28px, 4vw, 48px);
+}
+
+.intro p,
+.soft {
+  color: var(--soft);
+}
+
+/* Colours of terminal output. Global because the output is injected as HTML. */
+.pr {
+  color: var(--lime);
+}
+.mu {
+  color: var(--muted);
+}
+.dim {
+  color: var(--dim);
+}
+.ch {
+  color: var(--amber);
+  font-weight: 700;
+}
+.bad {
+  color: var(--coral);
+  font-weight: 700;
+}
+.ok {
+  color: var(--lime);
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Documentation pages: Markdown rendered to HTML. Global because the content is injected. */
+.prose {
+  max-width: 78ch;
+  color: var(--soft);
+}
+.prose h1 {
+  font-size: clamp(34px, 4.4vw, 56px);
+  line-height: 1.02;
+  color: var(--paper);
+  max-width: 20ch;
+}
+.prose h2 {
+  font-size: clamp(24px, 2.6vw, 32px);
+  letter-spacing: -0.03em;
+  color: var(--paper);
+  margin: 56px 0 14px;
+  max-width: none;
+}
+.prose h3 {
+  font-size: 20px;
+  color: var(--paper);
+  margin: 36px 0 10px;
+}
+.prose p,
+.prose ul,
+.prose ol {
+  margin: 14px 0 0;
+  max-width: 70ch;
+}
+.prose ul,
+.prose ol {
+  padding-left: 1.3em;
+}
+.prose li + li {
+  margin-top: 6px;
+}
+.prose strong {
+  color: var(--paper);
+  font-weight: 600;
+}
+.prose :not(pre) > code {
+  font-size: 0.86em;
+  color: var(--lime);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1px 6px;
+  white-space: nowrap;
+}
+.prose pre {
+  margin: 16px 0 0;
+  padding: 16px 18px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: #0d1211 !important;
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-x: auto;
+}
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 18px 0 0;
+  font-size: 16px;
+  display: block;
+  overflow-x: auto;
+}
+.prose th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 15px;
+  padding: 0 18px 10px 0;
+  white-space: nowrap;
+}
+.prose td {
+  padding: 11px 18px 11px 0;
+  border-top: 2px solid var(--line);
+  vertical-align: top;
+}

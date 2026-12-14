@@ -1,0 +1,1 @@
+import{A as e,T as t,d as n,j as r,l as i,p as a,y as o}from"./9XOTBsMt.js";var s=a(`<span> </span>`);function c(a,c){r(c,!0);var l=s(),u=o(l);t(e=>i(u,`$${e??``}`),[()=>(c.v/100).toFixed(3)]),n(a,l),e()}export{c as t};

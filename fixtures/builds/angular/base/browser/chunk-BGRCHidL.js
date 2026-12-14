@@ -1,0 +1,1 @@
+import{a as Jy,i as If,n as Df,t as $v}from"./main-AHYAYG3L.js";var c=class e{static ɵfac=function(t){return new(t||e)};static ɵcmp=Jy({type:e,selectors:[[`app-cart`]],decls:2,vars:0,consts:[[1,`c`]],template:function(t,i){t&1&&(If(0,`h1`,0),$v(1,`Cart`),Df())},styles:[`.c[_ngcontent-%COMP%]{color:red}`]})};export{c as Cart};

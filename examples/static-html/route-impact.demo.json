@@ -1,0 +1,45 @@
+{
+  "name": "static-html",
+  "build": "node build.mjs",
+  "output": "dist",
+  "scenarios": {
+    "checkout": {
+      "description": "Change a word on the /checkout page only. Verify passes.",
+      "edits": [
+        {
+          "file": "site/checkout/index.html",
+          "find": "Checkout now",
+          "replace": "Checkout today"
+        }
+      ],
+      "expect": [
+        "/checkout"
+      ]
+    },
+    "price": {
+      "description": "Change the shared Price component while claiming only /checkout changed. Verify fails.",
+      "edits": [
+        {
+          "file": "site/assets/price.js",
+          "find": "toFixed(3)",
+          "replace": "toFixed(2)"
+        }
+      ],
+      "expect": [
+        "/checkout"
+      ],
+      "outcome": "fail",
+      "explain": "The Price component is also used on /shop, so /shop changed too. This is the kind of surprise route-impact is meant to catch."
+    },
+    "css": {
+      "description": "Change the global stylesheet. Shows a plain diff: every page changes.",
+      "edits": [
+        {
+          "file": "site/assets/site.css",
+          "find": "margin:1px",
+          "replace": "margin:8px"
+        }
+      ]
+    }
+  }
+}

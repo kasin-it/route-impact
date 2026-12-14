@@ -1,0 +1,1 @@
+import{D as e,O as t,T as n,d as r,g as i,h as a,l as o,p as s,x as c,y as l}from"./9XOTBsMt.js";var u=s(`<button> </button>`);function d(a){let s=e(0);var d=u(),f=l(d,!0);n(()=>o(f,c(s))),i(`click`,d,()=>t(s)),r(a,d)}a([`click`]);export{d as t};

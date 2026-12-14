@@ -1,0 +1,53 @@
+---
+// What the build says: a terminal window with output lines given as HTML.
+interface Props {
+  lines: string[];
+  title?: string;
+}
+
+const { lines, title = '~/shop-app' } = Astro.props;
+---
+
+<figure class="term">
+  <figcaption><i></i><i></i><i></i><span>{title}</span></figcaption>
+  <pre set:html={lines.join('\n')} />
+</figure>
+
+<style>
+  .term {
+    margin: 0;
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    background: #0d1211;
+    overflow: hidden;
+    min-width: 0;
+  }
+  figcaption {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: var(--raised);
+    border-bottom: 2px solid var(--line);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  i {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--dim);
+  }
+  span {
+    margin-left: 8px;
+  }
+  pre {
+    margin: 0;
+    padding: 18px 20px;
+    font-size: 13px;
+    line-height: 1.65;
+    overflow-x: auto;
+    color: var(--paper);
+  }
+</style>

@@ -1,0 +1,9 @@
+{
+  "/_not-found/page": "/_not-found",
+  "/about/page": "/about",
+  "/checkout/page": "/checkout",
+  "/page": "/",
+  "/shop/cart/page": "/shop/cart",
+  "/shop/page": "/shop",
+  "/dashboard/[id]/page": "/dashboard/[id]"
+}

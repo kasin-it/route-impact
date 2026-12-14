@@ -1,0 +1,2 @@
+import './polyfills.server.mjs';
+import{Ia as i,Ja as o,Ka as p,La as r,Ua as s,ma as n,va as a}from"./chunk-7GIKGB3N.mjs";var c=class t{v=s(0);static \u0275fac=function(e){return new(e||t)};static \u0275cmp=a({type:t,selectors:[["app-price"]],inputs:{v:[1,"v"]},decls:2,vars:1,template:function(e,d){e&1&&(i(0,"span"),p(1),o()),e&2&&(n(),r((d.v()/100).toFixed(9)))},encapsulation:2})};export{c as a};

@@ -1,0 +1,52 @@
+{
+  "name": "nuxt",
+  "build": "npx nuxt build",
+  "output": ".output",
+  "clean": [
+    ".nuxt",
+    "node_modules/.cache"
+  ],
+  "env": {
+    "NUXT_TELEMETRY_DISABLED": "1"
+  },
+  "scenarios": {
+    "checkout": {
+      "description": "Change a word on the /checkout page only. Verify passes.",
+      "edits": [
+        {
+          "file": "app/pages/checkout.vue",
+          "find": "Checkout now",
+          "replace": "Checkout today"
+        }
+      ],
+      "expect": [
+        "/checkout"
+      ]
+    },
+    "price": {
+      "description": "Change the shared Price component while claiming only /checkout changed. Verify fails.",
+      "edits": [
+        {
+          "file": "app/components/Price.vue",
+          "find": "toFixed(3)",
+          "replace": "toFixed(2)"
+        }
+      ],
+      "expect": [
+        "/checkout"
+      ],
+      "outcome": "fail",
+      "explain": "The Price component is also used on /shop, so /shop changed too. This is the kind of surprise route-impact is meant to catch."
+    },
+    "css": {
+      "description": "Change the global stylesheet. Shows a plain diff: every page changes.",
+      "edits": [
+        {
+          "file": "app/assets/main.css",
+          "find": "margin:0",
+          "replace": "margin:8px"
+        }
+      ]
+    }
+  }
+}

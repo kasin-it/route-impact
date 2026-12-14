@@ -1,0 +1,16 @@
+{
+  "name": "route-impact-example-nextjs",
+  "private": true,
+  "scripts": {
+    "build": "next build",
+    "demo": "node demo.mjs"
+  },
+  "dependencies": {
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "route-impact": "file:../.."
+  }
+}

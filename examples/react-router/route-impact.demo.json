@@ -1,0 +1,48 @@
+{
+  "name": "react-router",
+  "build": "npx react-router build",
+  "output": "build",
+  "clean": [
+    ".react-router"
+  ],
+  "scenarios": {
+    "checkout": {
+      "description": "Change a word on the /checkout page only. Verify passes.",
+      "edits": [
+        {
+          "file": "app/routes/checkout.jsx",
+          "find": "Checkout now",
+          "replace": "Checkout today"
+        }
+      ],
+      "expect": [
+        "/checkout"
+      ]
+    },
+    "price": {
+      "description": "Change the shared Price component while claiming only /checkout changed. Verify fails.",
+      "edits": [
+        {
+          "file": "app/components/Price.jsx",
+          "find": "toFixed(3)",
+          "replace": "toFixed(2)"
+        }
+      ],
+      "expect": [
+        "/checkout"
+      ],
+      "outcome": "fail",
+      "explain": "The Price component is also used on /shop, so /shop changed too. This is the kind of surprise route-impact is meant to catch."
+    },
+    "css": {
+      "description": "Change the global stylesheet. Shows a plain diff: every page changes.",
+      "edits": [
+        {
+          "file": "app/app.css",
+          "find": "margin:0",
+          "replace": "margin:8px"
+        }
+      ]
+    }
+  }
+}

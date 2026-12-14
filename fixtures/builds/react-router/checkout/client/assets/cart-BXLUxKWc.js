@@ -1,0 +1,1 @@
+import{a as e,t}from"./jsx-runtime-BAqRlXkp.js";var n=t(),r=e(function(){return(0,n.jsx)(`main`,{children:`Cart`})});export{r as default};

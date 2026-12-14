@@ -1,0 +1,1 @@
+import{t as e}from"./jsxRuntime.8fyodUjH.js";function t({v:t}){return e(`span`,{children:[`$`,(t/100).toFixed(3)]})}export{t as default};

@@ -1,0 +1,65 @@
+---
+// `home` shows the landing page's section links; other pages link back to it.
+interface Props {
+  home?: boolean;
+}
+
+const { home = false } = Astro.props;
+const links = home
+  ? [
+      { href: '#answers', label: 'What it catches' },
+      { href: '#run', label: 'How to run it' },
+      { href: '#how', label: 'How it knows' },
+      { href: '#frameworks', label: 'Frameworks' },
+      { href: '/docs', label: 'Docs', keep: true },
+    ]
+  : [
+      { href: '/', label: 'Home' },
+      { href: '/docs', label: 'Docs', keep: true },
+      { href: '/llms.txt', label: 'llms.txt', keep: true },
+    ];
+---
+
+<header class="wrap top">
+  <a class="wordmark" href="/" aria-label="route-impact home">route<b>-</b>impact</a>
+  <nav aria-label={home ? 'Sections' : 'Site'}>
+    {links.map((link) => <a href={link.href} class:list={{ keep: link.keep }}>{link.label}</a>)}
+  </nav>
+</header>
+
+<style>
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding-block: 26px;
+  }
+  .wordmark {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 22px;
+    letter-spacing: -0.03em;
+    text-decoration: none;
+  }
+  .wordmark b {
+    color: var(--lime);
+  }
+  nav {
+    display: flex;
+    gap: clamp(14px, 2.2vw, 28px);
+    font-size: 16px;
+  }
+  nav a {
+    color: var(--muted);
+    text-decoration: none;
+  }
+  nav a:hover {
+    color: var(--paper);
+  }
+  @media (max-width: 860px) {
+    nav a:not(.keep) {
+      display: none;
+    }
+  }
+</style>

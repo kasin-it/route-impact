@@ -1,0 +1,96 @@
+---
+// A table, because the question is "is mine in the list?"
+import { frameworks } from '../data/frameworks';
+---
+
+<div class="scroll">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Framework</th>
+        <th scope="col">Tested with</th>
+        <th scope="col">Build folder</th>
+        <th scope="col">Notes</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        frameworks.map((fw) => (
+          <tr>
+            <td class="name">
+              <span>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d={fw.icon} />
+                </svg>
+                {fw.name}
+              </span>
+            </td>
+            <td class="tested">{fw.tested}</td>
+            <td>
+              <code>{fw.folder}</code>
+            </td>
+            <td class="notes" set:html={fw.notes} />
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .scroll {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 17px;
+    min-width: 620px;
+  }
+  th {
+    text-align: left;
+    font-weight: 500;
+    color: var(--muted);
+    font-size: 15px;
+    padding: 0 16px 12px 0;
+  }
+  td {
+    padding: 16px 16px 16px 0;
+    border-top: 2px solid var(--line);
+    vertical-align: middle;
+  }
+  .name {
+    font-weight: 600;
+    font-size: 20px;
+    white-space: nowrap;
+  }
+  .name span {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+  }
+  svg {
+    width: 30px;
+    height: 30px;
+    fill: var(--paper);
+    flex: none;
+  }
+  code {
+    font-size: 15px;
+    color: var(--lime);
+  }
+  .tested {
+    font-family: var(--font-mono);
+    font-size: 16px;
+    white-space: nowrap;
+  }
+  .notes {
+    color: var(--soft);
+    font-size: 16px;
+  }
+  /* <code> inside notes is injected as HTML, so it is styled from here. */
+  .notes :global(code) {
+    font-size: 15px;
+    color: var(--lime);
+  }
+</style>

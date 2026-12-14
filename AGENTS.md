@@ -47,6 +47,6 @@ Rules for changes:
 - Never execute code from a build being analysed. Adapters parse it with acorn (`src/util/js.ts`).
 - A new or changed adapter needs a fixture and a case in `test/fixtures.test.ts`: a clean rebuild must report nothing, and the `checkout`, `price` and `css` variants must report the expected routes.
 - When a command, flag, exit code or output format changes, update `site/src/content/docs/commands.md` and the `HELP` text in `src/cli.ts` in the same change, then run `npm run audit` in `site/`.
-- When the supported frameworks or tested versions change, update the table in `README.md`, `site/src/data/frameworks.ts`, `site/src/content/docs/frameworks.md` and `video/src/header/frameworks.ts`.
+- When the supported frameworks or tested versions change, update the list in `README.md`, `site/src/data/frameworks.ts`, `site/src/content/docs/frameworks.md` and `video/src/header/frameworks.ts`.
 - A change that users of the CLI or SDK will notice needs a changeset: run `npx changeset`, or add a file like the ones in `.changeset/`. Changes to tests, the site, the video or the examples do not. `.changeset/README.md` describes how a release is made.
 - Do not add attribution lines for AI tools to commits or pull requests.

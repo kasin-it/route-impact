@@ -2,7 +2,13 @@
 
 See which pages a pull request really changed.
 
-route-impact compares two production builds of a web app and lists every route whose output changed, and why. If a change was meant to touch only `/checkout`, the check fails when any other page changed too.
+## The problem
+
+A pull request says it changes one page. But a diff shows files, not pages. A shared component, a layout or a global stylesheet is loaded by many pages, so a "checkout" change can quietly change `/shop` as well. Nobody reviews or tests the pages that were not supposed to change, and the surprise shows up in production.
+
+route-impact answers one question before you merge: **which pages did this change actually reach?**
+
+It compares the build of your main branch with the build of your change and lists every route whose output differs, and why. You name the pages you meant to change. If any other page changed too, the check fails.
 
 ![A terminal session: route-impact catches a change that also reached /shop, then passes after the fix](docs/assets/demo.gif)
 

@@ -20,13 +20,16 @@ A checkpoint is a saved copy of the build output at one moment. `diff` and `veri
   checkpoints/
     base/
       build/               a copy of the build output
+      hashes.json          normalized file hashes and route hashes
       meta.json            when it was saved, from which commit, how many routes
-      styles.json.gz       computed styles of sampled pages, if saved with --styles
+      styles.json.gz       computed styles and their route hashes, if saved with --styles
   diff.json                the last comparison made in project mode
   test-views.json          the e2e test map, if you use the e2e integration
 ```
 
 Nothing in this folder is committed, and the project's own `.gitignore` is not changed. Because the folder is ignored, the settings are per machine: every developer runs `route-impact init` once.
+
+The CLI checks the saved hash index against the checkpoint contents before reusing it. If the index is missing, outdated or unreadable, it computes hashes from the saved build. You can compare older checkpoints without saving them again. The build files and style snapshots remain available to explain individual changes.
 
 ## config.json
 

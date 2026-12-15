@@ -73,6 +73,7 @@ export {
   loadStyleSet,
   pagesToVisit,
   saveStyleSet,
+  styleHashes,
   withStyles,
   type CaptureOptions,
   type PageStyleDiff,

@@ -18,6 +18,8 @@ console.log(diff.summary.changed); // ['/checkout', '/shop']
 console.log(formatText(diff));     // the same report the CLI prints
 ```
 
+For a single build, `normalizeBuild(loadBuild(dir)).routeHashes` returns the file hashes keyed by route. For a browser capture, `styleHashes(set)` returns hashes for routes with complete samples. See [Route hashes](/docs/commands#route-hashes) for how to interpret them.
+
 ## Check that only expected routes changed
 
 ```ts
@@ -118,6 +120,10 @@ interface DiffResult {
 
 interface RouteDiff {
   route: string;
+  baseHash?: string;
+  headHash?: string;
+  baseStyleHash?: string;
+  headStyleHash?: string;
   status: 'unchanged' | 'changed' | 'indeterminate' | 'added' | 'removed';
   reasons: string[];            // human-readable, most specific first
   changes: AssetChange[];

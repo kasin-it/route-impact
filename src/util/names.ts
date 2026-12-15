@@ -66,3 +66,29 @@ export function hasHash(rel: string): boolean {
   const base = path.posix.basename(rel);
   return stripHash(base) !== base;
 }
+
+const EXTENSION =
+  /\.(?:m?js|cjs|css|json|html?|rsc|map|wasm|woff2?|ttf|otf|eot|png|jpe?g|gif|webp|avif|svg|ico|txt)\b/g;
+const NAME_CHAR = /[A-Za-z0-9_\-.~@[\]]/;
+
+/**
+ * Find bundled filenames in text. Starting at the extension avoids retrying
+ * every possible prefix in long strings such as inline base64 data.
+ */
+export function* fileNameSpans(text: string): Generator<[start: number, end: number]> {
+  let start = -1;
+  let end = -1;
+  for (const match of text.matchAll(EXTENSION)) {
+    let left = match.index;
+    while (left > 0 && left > end && NAME_CHAR.test(text[left - 1]!)) left--;
+    // Keep the longest match in a single name (e.g. app.js.map), without
+    // walking over the same prefix again for every extension.
+    if (left !== end) {
+      if (left === match.index) continue;
+      if (start >= 0) yield [start, end];
+      start = left;
+    }
+    end = match.index + match[0].length;
+  }
+  if (start >= 0) yield [start, end];
+}

@@ -12,6 +12,8 @@ import {
   compareSnapshots,
   compareStyleSets,
   findBrowser,
+  loadStyleSet,
+  styleHashes,
   pagesToVisit,
   type StyleSet,
   type StyleSnapshot,
@@ -82,6 +84,7 @@ it('matching error pages and truncated captures cannot confirm identical styles'
   const partial = { ...snap({ html: {} }), truncated: true };
   const captures = set({ '/error': error, '/large': partial });
   const result = compareStyleSets(captures, captures);
+  assert.deepEqual(styleHashes(captures), {});
   assert.deepEqual(result.same, []);
   assert.deepEqual(result.unknown, ['/error', '/large']);
   assert.match(result.notes.join(' '), /HTTP 500/);
@@ -166,6 +169,9 @@ it('the SDK verifies a style change even when both builds have identical files',
   const result = verifyBuilds(dir, dir, { ...options, expect: ['/shop'] });
   assert.deepEqual(result.diff.summary.changed, []);
   assert.deepEqual(result.diff.styles?.different, ['/shop']);
+  const shop = result.diff.routes.find((r) => r.route === '/shop')!;
+  assert.ok(shop.baseHash && shop.baseHash === shop.headHash);
+  assert.ok(shop.baseStyleHash && shop.headStyleHash && shop.baseStyleHash !== shop.headStyleHash);
   assert.ok(result.verify.ok);
   assert.equal(verifyBuilds(dir, dir, { ...options, expect: ['/about'] }).verify.unexpected[0]?.route, '/shop');
   assert.throws(() => verifyBuilds(dir, dir, { expect: ['/shop'], styles: 'only' }), /needs computed styles/);
@@ -190,11 +196,16 @@ it('saved checkpoints ignore the temporary server port but preserve CSS asset pa
   run('save', 'again', '--no-build');
   const same = JSON.parse(run('diff', '--to', 'again', '--styles', '--format', 'json'));
   assert.deepEqual(same.styles.same, ['/']);
+  const saved = loadStyleSet(path.join(cwd, '.route-impact/checkpoints/base/styles.json.gz'))!;
+  assert.ok(saved.routeHashes?.['/']);
+  assert.equal(same.routes[0].baseStyleHash, saved.routeHashes['/']);
+  assert.equal(same.routes[0].headStyleHash, same.routes[0].baseStyleHash);
   write('b');
   const changed = JSON.parse(
     run('verify', '--no-build', '--styles-only', '--expect', '/', '--require-change', '--format', 'json'),
   );
   assert.deepEqual(changed.styles.different, ['/']);
+  assert.notEqual(changed.routes[0].baseStyleHash, changed.routes[0].headStyleHash);
   assert.equal(changed.styles.pages[0].changes[0].property, 'background-image');
 });
 
@@ -228,6 +239,9 @@ it(
     assert.deepEqual(json.summary.changed, ['/checkout', '/shop']);
     assert.deepEqual(json.styles!.different, []);
     assert.equal(json.styles!.same.length, 5);
+    const shop = json.routes.find((r) => r.route === '/shop')!;
+    assert.notEqual(shop.baseHash, shop.headHash);
+    assert.ok(shop.baseStyleHash && shop.baseStyleHash === shop.headStyleHash);
     // `css` changes the global stylesheet: every page renders differently.
     const css = run('css', '--styles-only');
     assert.equal(css.status, 1, css.stderr);
@@ -241,4 +255,23 @@ it('uses static Angular prerenders and leaves Next error pages out of automatic 
   const next = loadBuild(path.resolve('fixtures/builds/next-webpack/base'));
   assert.ok(!pagesToVisit(next).pages.some((p) => p.route === '/404'));
   assert.ok(pagesToVisit(next, { pages: { '/404': ['/404'] } }).pages.some((p) => p.route === '/404'));
+});
+
+it('hashes all samples in URL order and never accepts a partial or stale route hash', () => {
+  const page = snap({ html: {}, body: { color: 'green' } });
+  const a = set({ '/blog/a': page, '/blog/b': page });
+  const b = set({ '/blog/b': page, '/blog/a': page });
+  b.capturedAt = '2026-12-15T12:00:00Z';
+  b.routeHashes = styleHashes(a);
+  assert.deepEqual(styleHashes(b), b.routeHashes);
+  assert.deepEqual(
+    compareStyleSets(a, b).pages.map((p) => p.elements),
+    [2, 2],
+  );
+  b.pages['/blog/b']!.snapshot = snap({ html: {}, body: { color: 'red' } });
+  assert.notDeepEqual(styleHashes(b), b.routeHashes);
+  assert.deepEqual(compareStyleSets(a, b).different, ['/blog/[slug]']);
+  b.pages['/blog/b'] = { route: '/blog/[slug]', error: 'timed out' };
+  assert.deepEqual(styleHashes(b), {});
+  assert.deepEqual(compareStyleSets(a, b).unknown, ['/blog/[slug]']);
 });

@@ -7,6 +7,7 @@
 //     config.json           build command, output folder, default checkpoint
 //     checkpoints/<name>/
 //       build/              a copy of the build output at that moment
+//       hashes.json        normalized file and route hashes for faster comparisons
 //       meta.json           when it was saved, from which commit, how many routes
 //     diff.json             the last comparison
 //     playwright.json       the Playwright test → pages map
@@ -15,6 +16,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadBuild } from './adapters/index.ts';
+import { normalizeCheckpoint } from './normalize.ts';
 
 export const STATE_DIR = '.route-impact';
 export const DEFAULT_CHECKPOINT = 'base';
@@ -55,6 +57,7 @@ export interface CheckpointMeta {
 
 export const statePath = (root: string, ...parts: string[]) => path.join(root, STATE_DIR, ...parts);
 export const checkpointBuildDir = (root: string, name: string) => statePath(root, 'checkpoints', name, 'build');
+export const checkpointHashesFile = (root: string, name: string) => statePath(root, 'checkpoints', name, 'hashes.json');
 export const checkpointStylesFile = (root: string, name: string) =>
   statePath(root, 'checkpoints', name, 'styles.json.gz');
 
@@ -220,6 +223,8 @@ export function saveCheckpoint(root: string, config: ProjectConfig, name: string
   const skip = new Set(relative === '' ? [STATE_DIR, 'node_modules', '.git'] : []);
   if (model.framework === 'next') skip.add('cache');
   copyTree(source, path.join(dir, 'build'), skip);
+  const savedRoot = path.join(dir, 'build', path.relative(source, model.root));
+  normalizeCheckpoint({ ...model, root: savedRoot }, checkpointHashesFile(root, name), 'save');
   const meta: CheckpointMeta = {
     name,
     savedAt: new Date().toISOString(),

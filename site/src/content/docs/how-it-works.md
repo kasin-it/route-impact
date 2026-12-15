@@ -2,7 +2,7 @@
 title: How it works
 description: How route-impact detects which routes changed between two builds, what each route status means, and what the report explains about a change.
 order: 6
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 route-impact compares what you ship, not your source code. That is why a change in a shared file shows up on every route that loads it.
@@ -11,7 +11,7 @@ route-impact compares what you ship, not your source code. That is why a change 
 
 1. **Read the build's own records.** Every framework writes manifests that say which files each route loads: its own code, layouts, shared chunks, styles, server code and prerendered HTML. An adapter per framework reads them for both builds. No code from the build is executed.
 2. **Remove the noise.** Bundlers put a content hash in every file name, and those names appear inside other files. When one module changes, many files are renamed. route-impact gives each file a stable id, and replaces hashed file names, build ids and timestamps inside file contents before comparing.
-3. **Compare route by route.** A route is `changed` when any file it loads has different content after step 2.
+3. **Compare route by route.** For each route, route-impact hashes the sorted set of logical file IDs and normalized content hashes. It reports added and removed routes by name and skips detailed file comparisons when the hashes match. When they differ, it checks which files changed and whether the route uses the affected code or CSS. Computed styles have a separate [route hash](/docs/commands#route-hashes).
 4. **Explain.** For each changed file the report gives its role, the other routes that share it, and where possible the source module inside it that changed.
 
 ## Route statuses
@@ -19,7 +19,7 @@ route-impact compares what you ship, not your source code. That is why a change 
 | Status | Text label | Meaning |
 | --- | --- | --- |
 | `changed` | `CHANGED` | At least one file the route loads has different content |
-| `unchanged` | (not listed) | Every file the route loads is identical after normalizing |
+| `unchanged` | (not listed) | The normalized files match, or the changes could be attributed to other routes |
 | `indeterminate` | `MAYBE` | A shared bundle changed and route-impact cannot tell whether this route is affected |
 | `added` | `ADDED` | The route exists only in the new build |
 | `removed` | `REMOVED` | The route exists only in the old build |

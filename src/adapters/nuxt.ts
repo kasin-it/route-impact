@@ -2,7 +2,7 @@ import path from 'node:path';
 import type { BuildModel, RouteAsset } from '../types.ts';
 import { exists, listFiles, readText, tryReadJson } from '../util/fs.ts';
 import { literalValue, parseJs, propKey, walk, type AnyNode } from '../util/js.ts';
-import { emptyModel, pushAll, routeToFileStem, staticClosure } from './common.ts';
+import { createStaticClosure, emptyModel, pushAll, routeToFileStem } from './common.ts';
 import type { Adapter } from './index.ts';
 
 function resolveOutput(dir: string): string | undefined {
@@ -178,7 +178,7 @@ function load(dir: string): BuildModel {
     return model;
   }
   const { routes, layouts } = readRouteTable(entryRel, readText(path.join(out, entryRel)));
-  const serverClosure = (rel: string) => staticClosure(out, [rel]);
+  const serverClosure = createStaticClosure(out);
   const defaultLayout = layouts.get('default');
   // Server-side CSS per component: `"pages/x.vue": () => import('../build/x-styles.<hash>.mjs')`.
   const ssrStyles = new Map<string, string>();
@@ -191,11 +191,19 @@ function load(dir: string): BuildModel {
     }
   }
   const stylesFor = (src: string | undefined) => (src && ssrStyles.has(src) ? [ssrStyles.get(src)!] : []);
+  const layoutAssets: RouteAsset[] = [];
+  if (defaultLayout) {
+    const layoutSrc = sourceOf(out, defaultLayout) ?? 'layouts/default.vue';
+    layoutAssets.push({ file: defaultLayout, role: 'layout', segment: layoutSrc });
+    pushAll(layoutAssets, serverClosure([defaultLayout]), 'server', layoutSrc);
+    pushAll(layoutAssets, clientAssetsOf(cm, layoutSrc), 'layout', layoutSrc);
+    pushAll(layoutAssets, stylesFor(layoutSrc), 'layout', layoutSrc);
+  }
   for (const r of routes) {
     const route = normalizePath(r.path);
     const assets: RouteAsset[] = [];
     const pageSrc = sourceOf(out, r.serverChunk);
-    pushAll(assets, serverClosure(r.serverChunk), 'server', pageSrc);
+    pushAll(assets, serverClosure([r.serverChunk]), 'server', pageSrc);
     assets.push({ file: r.serverChunk, role: 'page', segment: pageSrc });
     pushAll(assets, stylesFor(pageSrc), 'page', pageSrc);
     if (pageSrc) {
@@ -208,13 +216,7 @@ function load(dir: string): BuildModel {
           segment: pageSrc,
         });
     }
-    if (defaultLayout) {
-      const layoutSrc = sourceOf(out, defaultLayout) ?? 'layouts/default.vue';
-      assets.push({ file: defaultLayout, role: 'layout', segment: layoutSrc });
-      pushAll(assets, serverClosure(defaultLayout), 'server', layoutSrc);
-      pushAll(assets, clientAssetsOf(cm, layoutSrc), 'layout', layoutSrc);
-      pushAll(assets, stylesFor(layoutSrc), 'layout', layoutSrc);
-    }
+    assets.push(...layoutAssets);
     pushAll(assets, runtime, 'runtime');
     const stem = routeToFileStem(route);
     for (const f of [

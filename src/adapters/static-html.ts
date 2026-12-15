@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { BuildModel, RouteAsset } from '../types.ts';
 import { exists, listFiles } from '../util/fs.ts';
-import { emptyModel, htmlAssets, pushAll, staticClosure } from './common.ts';
+import { createStaticClosure, emptyModel, htmlAssets, pushAll } from './common.ts';
 import type { Adapter } from './index.ts';
 
 /** `checkout/index.html` → `/checkout`, `about.html` → `/about`, `index.html` → `/`. */
@@ -30,13 +30,11 @@ function loadStatic(framework: string, dir: string, marker?: string): BuildModel
   const dist = resolveDist(dir, marker)!;
   const model = emptyModel(framework, dist);
   const all = listFiles(dist);
+  const staticClosure = createStaticClosure(dist);
   for (const html of all.filter((f) => f.endsWith('.html'))) {
     const assets: RouteAsset[] = [{ file: html, role: 'page' }];
     const refs = htmlAssets(dist, html, '');
-    const closure = staticClosure(
-      dist,
-      refs.filter((f) => /\.m?js$/.test(f)),
-    );
+    const closure = staticClosure(refs.filter((f) => /\.m?js$/.test(f)));
     pushAll(
       assets,
       refs.filter((f) => f.endsWith('.css')),

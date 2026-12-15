@@ -3,8 +3,8 @@ import path from 'node:path';
 import type { AssetRole, BuildModel, RouteAsset } from '../types.ts';
 import { exists, joinRel, listFiles, readText } from '../util/fs.ts';
 import { htmlAssetRefs } from '../util/html.ts';
-import { importSpecifiers } from '../util/js.ts';
-import { hasHash } from '../util/names.ts';
+import { staticImports } from '../util/js.ts';
+import { fileNameSpans, hasHash } from '../util/names.ts';
 
 export function emptyModel(framework: string, root: string): BuildModel {
   return {
@@ -21,32 +21,33 @@ export function emptyModel(framework: string, root: string): BuildModel {
 }
 
 /**
- * Follows static imports (`import … from "./x.js"`) from `start` and returns
- * every reachable file inside the build. Dynamic `import()` is not followed:
- * lazy imports usually point at other routes.
+ * Share resolved imports across routes in one build. Each traversal has its
+ * own roots and stopping points, so only direct dependencies are cached.
  */
-export function staticClosure(
-  root: string,
-  start: string[],
-  options: { stopAt?: (rel: string) => boolean } = {},
-): string[] {
-  const seen = new Set<string>();
-  const queue = [...start];
-  while (queue.length) {
-    const rel = queue.shift()!;
-    if (seen.has(rel)) continue;
-    const abs = path.join(root, rel);
-    if (!fs.existsSync(abs)) continue;
-    seen.add(rel);
-    if (options.stopAt?.(rel) || !/\.(m?js|cjs)$/.test(rel)) continue;
-    const { static: specs } = importSpecifiers(readText(abs));
-    for (const spec of specs) {
-      if (!spec.startsWith('.') && !spec.startsWith('/')) continue;
-      const next = spec.startsWith('/') ? spec.slice(1) : joinRel(path.posix.dirname(rel), spec);
-      if (next && !seen.has(next)) queue.push(next);
+export function createStaticClosure(root: string) {
+  const imports = new Map<string, string[]>();
+  return (start: string[], options: { stopAt?: (rel: string) => boolean } = {}): string[] => {
+    const files: string[] = [];
+    const queue = new Set(start);
+    for (const rel of queue) {
+      let deps = imports.get(rel);
+      const abs = path.join(root, rel);
+      if (!deps && !fs.existsSync(abs)) continue;
+      files.push(rel);
+      if (options.stopAt?.(rel) || !/\.(m?js|cjs)$/.test(rel)) continue;
+      if (!deps) {
+        deps = [];
+        for (const spec of staticImports(readText(abs))) {
+          if (!spec.startsWith('.') && !spec.startsWith('/')) continue;
+          const next = spec.startsWith('/') ? spec.slice(1) : joinRel(path.posix.dirname(rel), spec);
+          if (next) deps.push(next);
+        }
+        imports.set(rel, deps);
+      }
+      for (const next of deps) queue.add(next);
     }
-  }
-  return [...seen];
+    return files;
+  };
 }
 
 /**
@@ -66,10 +67,6 @@ export function htmlAssets(root: string, htmlRel: string, publicDir: string, bas
   }
   return out;
 }
-
-/** A file name with one of the extensions bundlers emit, as it appears inside another file. */
-export const FILE_NAME =
-  /[A-Za-z0-9_\-.~@[\]]+\.(?:m?js|cjs|css|json|html?|rsc|map|wasm|woff2?|ttf|otf|eot|png|jpe?g|gif|webp|avif|svg|ico|txt|mjs)\b/g;
 
 const SCANNED = /\.(?:m?js|cjs|css|html?)$/;
 
@@ -103,8 +100,9 @@ export function attachReferenced(model: BuildModel): void {
     const abs = path.join(model.root, rel);
     if (!SCANNED.test(rel) || !fs.existsSync(abs)) return found;
     const seen = new Set<string>();
-    for (const m of readText(abs).matchAll(FILE_NAME)) {
-      const name = m[0];
+    const text = readText(abs);
+    for (const [start, end] of fileNameSpans(text)) {
+      const name = text.slice(start, end);
       // `_name-HASH.js` (Vite manifest keys): also try the name without its leading punctuation.
       for (const key of [name, name.replace(/^[._\-~@]+/, '')]) {
         for (const hit of candidates.get(key) ?? []) {

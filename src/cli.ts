@@ -8,9 +8,12 @@ import { adapters, loadBuild } from './adapters/index.ts';
 import { buildTestViewMap, type TestViewMap } from './e2e/map.ts';
 import { listCandidates, selectTests, selectionArgs } from './e2e/select.ts';
 import type { E2EListPair, E2EReport } from './e2e/types.ts';
-import { compareBuilds, compareGitBase, doctor, explainDiff } from './index.ts';
+import { diffBuilds, diffNormalizedBuilds } from './diff.ts';
+import { normalizeBuild, normalizeCheckpoint } from './normalize.ts';
+import { compareGitBase, doctor, explainDiff } from './index.ts';
 import {
   checkpointBuildDir,
+  checkpointHashesFile,
   checkpointWarnings,
   ensureState,
   findProjectRoot,
@@ -40,7 +43,7 @@ import {
   type ServeOptions,
   type StyleSet,
 } from './styles/index.ts';
-import type { DiffResult } from './types.ts';
+import type { BuildModel, DiffResult } from './types.ts';
 import { verifyDiff } from './verify.ts';
 
 const HELP = `route-impact — which routes did a change actually affect?
@@ -115,6 +118,9 @@ verify:
   --require-change        Fail if an expected route did not change
   --fail-on-unattributed  Fail on changed files that belong to no route
 
+routes --json includes each route's normalized file hash.
+JSON diffs include baseHash and headHash per route, plus baseStyleHash and headStyleHash
+when computed styles were captured successfully. A missing side has no hash.
 JSON reports group sources and affected routes in explanations. Verify adds verify.unexpected.
 Doctor reports doctor.stable, doctor.unstable, doctor.indeterminate and doctor.advice.
 
@@ -153,16 +159,10 @@ function progress(done: number, total: number): void {
 }
 
 /** The computed styles saved with a checkpoint. A static site can still be read from its saved build. */
-async function checkpointStyles(
-  root: string,
-  config: ProjectConfig,
-  name: string,
-  flags: StyleFlags,
-): Promise<StyleSet> {
+async function checkpointStyles(root: string, model: BuildModel, name: string, flags: StyleFlags): Promise<StyleSet> {
   const file = checkpointStylesFile(root, name);
   const saved = loadStyleSet(file);
   if (saved) return saved;
-  const model = loadBuild(checkpointBuildDir(root, name), config.framework);
   if (!staticRoot(model)) {
     fail(
       `checkpoint "${name}" has no computed styles. They are read from the running app when a checkpoint is saved: check out the commit it stands for and run route-impact save ${name} --styles`,
@@ -273,16 +273,18 @@ async function cmdDiff(argv: string[], verify: boolean, diagnose = false): Promi
     }
   } else if (positionals.length === 2) {
     if (values.from || values.to) fail('--from and --to name checkpoints; they cannot be combined with build folders');
-    diff = compareBuilds(positionals[0]!, positionals[1]!, {
-      framework: values.framework,
+    const base = loadBuild(positionals[0]!, values.framework);
+    const head = loadBuild(positionals[1]!, values.framework ?? base.framework);
+    diff = diffBuilds(base, head, {
+      baseLabel: positionals[0],
+      headLabel: positionals[1],
       strictCss: values['strict-css'],
     });
     if (wantStyles) {
       const flags = styleFlags(values);
-      const base = await captureBuild(loadBuild(positionals[0]!, values.framework), undefined, flags);
       styles = {
-        base,
-        head: await captureBuild(loadBuild(positionals[1]!, values.framework ?? diff.framework), undefined, flags),
+        base: await captureBuild(base, undefined, flags),
+        head: await captureBuild(head, undefined, flags),
       };
     }
   } else {
@@ -305,20 +307,26 @@ async function cmdDiff(argv: string[], verify: boolean, diagnose = false): Promi
       head = path.join(root, config.output);
       headLabel = `${config.output} (current build)`;
     }
-    diff = compareBuilds(checkpointBuildDir(root, from.name), head, {
-      framework: values.framework ?? config.framework,
+    const framework = values.framework ?? config.framework;
+    const baseModel = loadBuild(checkpointBuildDir(root, from.name), framework);
+    const headModel = loadBuild(head, framework ?? baseModel.framework);
+    const before = normalizeCheckpoint(baseModel, checkpointHashesFile(root, from.name));
+    const after = values.to
+      ? normalizeCheckpoint(headModel, checkpointHashesFile(root, values.to))
+      : normalizeBuild(headModel);
+    diff = diffNormalizedBuilds(before, after, {
       baseLabel: `checkpoint "${from.name}"${describe(from)}`,
       headLabel,
       strictCss: values['strict-css'],
     });
     if (wantStyles) {
       const flags = styleFlags(values, config);
-      const base = await checkpointStyles(root, config, from.name, flags);
+      const base = await checkpointStyles(root, baseModel, from.name, flags);
       styles = {
         base,
         head: values.to
-          ? await checkpointStyles(root, config, values.to, flags)
-          : await captureBuild(loadBuild(head, values.framework ?? config.framework), root, flags),
+          ? await checkpointStyles(root, headModel, values.to, flags)
+          : await captureBuild(headModel, root, flags),
       };
     }
   }
@@ -530,9 +538,11 @@ function cmdRoutes(argv: string[]): number {
   }
   const model = loadBuild(target, values.framework);
   if (values.json) {
+    const { routeHashes } = normalizeBuild(model);
+    const routes = model.routes.map((r) => ({ ...r, hash: routeHashes[r.route] }));
     process.stdout.write(
       JSON.stringify(
-        { framework: model.framework, version: model.frameworkVersion, routes: model.routes, notes: model.notes },
+        { framework: model.framework, version: model.frameworkVersion, routes, notes: model.notes },
         null,
         2,
       ) + '\n',

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
-import { stripHash } from '../src/util/names.ts';
+import { fileNameSpans, stripHash } from '../src/util/names.ts';
 
 it('strips content hashes from bundler file names', () => {
   const cases: Record<string, string> = {
@@ -38,4 +38,12 @@ it('leaves ordinary names alone', () => {
   ]) {
     assert.equal(stripHash(name), name, name);
   }
+});
+
+it('finds the longest bundled name and respects extension boundaries', () => {
+  const text = 'a.js.map /[id]~@x-1.js-z.css?x=foo.woff2 .js foo.jsx _a.png! x.jsonx .css.js πapp.mjs';
+  const names = (input: string) => [...fileNameSpans(input)].map(([a, b]) => input.slice(a, b));
+  assert.deepEqual(names(text), ['a.js.map', '[id]~@x-1.js-z.css', 'foo.woff2', '_a.png', '.css.js', 'app.mjs']);
+  const compound = 'chunk' + '.js'.repeat(10000);
+  assert.deepEqual(names('x'.repeat(100000) + ' ' + compound), [compound]);
 });

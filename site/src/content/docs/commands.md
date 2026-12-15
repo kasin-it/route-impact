@@ -138,6 +138,14 @@ In JSON, `summary.changed` always describes the file comparison. With either sty
 
 Checkpoint and Git comparisons write the same JSON report to `.route-impact/diff.json`. This lets the test selector use the last comparison. Keep this folder out of version control.
 
+## Route hashes
+
+Each entry in `routes` includes `baseHash` and `headHash` for the normalized files the route loads. Added routes have only `headHash` and removed routes have only `baseHash`. Check `summary.added` and `summary.removed` for their names.
+
+With `--styles` or `--styles-only`, `baseStyleHash` and `headStyleHash` cover the sampled pages for each route. An unchecked, failed or incomplete capture has no hash on that side. A JavaScript edit can change the file hash while leaving the style hash identical.
+
+Matching hashes let route-impact skip detailed comparisons. When hashes differ, use `status` and `styles` for the verdict. A shared bundle or stylesheet can change without affecting every route that loads it.
+
 ## Structured explanations
 
 For `--format json` and `--out`, read `explanations` to find evidence shared by several routes. A source map can identify the same module even when a bundler produces separate copies for each page. For example, with `--expect /checkout` a shared price change can produce this entry.
@@ -173,7 +181,7 @@ See [Checkpoints](/docs/checkpoints).
 route-impact routes [build] [--json] [--framework <name>]
 ```
 
-Lists the routes in a build and how many files of each role they load. Without a build argument, in a project, it reads the current build output.
+Lists the routes in a build and how many files of each role they load. Without a build argument, in a project, it reads the current build output. With `--json`, each entry in `routes` includes a normalized file `hash` that matches the corresponding side of a diff.
 
 ## e2e
 

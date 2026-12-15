@@ -161,17 +161,16 @@ function memberName(node: acorn.MemberExpression): string | undefined {
 
 /**
  * Static import specifiers of an ES module or a script: `import x from "y"`,
- * `import "y"`, `export * from "y"`. Dynamic `import()` is listed separately,
- * because lazy imports often point at other routes.
+ * `import "y"`, `export * from "y"`. Dynamic imports can lead to other routes, so
+ * only the top-level declarations are needed.
  */
-export function importSpecifiers(src: string): { static: string[]; dynamic: string[] } {
+export function staticImports(src: string): string[] {
   const program = parseJs(src);
-  const out = { static: [] as string[], dynamic: [] as string[] };
+  const out: string[] = [];
   if (!program) {
     // Fall back to a regex for files acorn can't parse.
-    for (const m of src.matchAll(/\bimport\s*(?:[\w*{}\s,$]+from\s*)?["']([^"']+)["']/g)) out.static.push(m[1]!);
-    for (const m of src.matchAll(/\bexport\s*(?:\*|\{[^}]*\})\s*from\s*["']([^"']+)["']/g)) out.static.push(m[1]!);
-    for (const m of src.matchAll(/\bimport\(\s*["']([^"']+)["']\s*\)/g)) out.dynamic.push(m[1]!);
+    for (const m of src.matchAll(/\bimport\s*(?:[\w*{}\s,$]+from\s*)?["']([^"']+)["']/g)) out.push(m[1]!);
+    for (const m of src.matchAll(/\bexport\s*(?:\*|\{[^}]*\})\s*from\s*["']([^"']+)["']/g)) out.push(m[1]!);
     return out;
   }
   for (const stmt of program.body) {
@@ -182,15 +181,9 @@ export function importSpecifiers(src: string): { static: string[]; dynamic: stri
       stmt.source
     ) {
       const v = stmt.source.value;
-      if (typeof v === 'string') out.static.push(v);
+      if (typeof v === 'string') out.push(v);
     }
   }
-  walk(program, (node) => {
-    if (node.type === 'ImportExpression') {
-      const v = literalValue(node.source);
-      if (typeof v === 'string') out.dynamic.push(v);
-    }
-  });
   return out;
 }
 

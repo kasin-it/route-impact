@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { digest } from '../hashes.ts';
 import type { BuildModel, DiffResult, RouteDiff } from '../types.ts';
 import { launchBrowser } from './browser.ts';
 import { freePort, serveCommand, serveStatic, type Served } from './serve.ts';
@@ -31,6 +32,8 @@ export interface StyleSet {
   pages: Record<string, { route: string; snapshot?: StyleSnapshot; error?: string }>;
   /** Routes that were not opened, and why. */
   skipped: Record<string, string>;
+  /** Complete route captures only. Older saved snapshots may omit these. */
+  routeHashes?: Record<string, string>;
 }
 
 export interface StylesResult {
@@ -216,9 +219,28 @@ export async function captureBuild(
   }
 }
 
+/** Hash each route's sampled pages in URL order, independent of browser completion order. */
+export function styleHashes(set: StyleSet): Record<string, string> {
+  const grouped = new Map<string, string[]>();
+  const incomplete = new Set(Object.keys(set.skipped));
+  for (const page of Object.keys(set.pages).sort()) {
+    const { route, snapshot, error } = set.pages[page]!;
+    if (error || !snapshot || snapshot.truncated || (snapshot.status ?? 0) >= 400) {
+      incomplete.add(route);
+      continue;
+    }
+    let hashes = grouped.get(route);
+    if (!hashes) grouped.set(route, (hashes = []));
+    hashes.push(digest([page, snapshot.status, snapshot.props, snapshot.base, snapshot.elements]));
+  }
+  const result = new Map<string, string>();
+  for (const [route, hashes] of grouped) if (!incomplete.has(route)) result.set(route, digest(hashes));
+  return Object.fromEntries(result);
+}
+
 export function saveStyleSet(file: string, set: StyleSet): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, zlib.gzipSync(JSON.stringify(set)));
+  fs.writeFileSync(file, zlib.gzipSync(JSON.stringify({ ...set, routeHashes: styleHashes(set) })));
 }
 
 export function loadStyleSet(file: string): StyleSet | undefined {
@@ -231,6 +253,15 @@ export function loadStyleSet(file: string): StyleSet | undefined {
 
 /** Compares the styles of two builds, page by page, and sums them up per route. */
 export function compareStyleSets(before: StyleSet, after: StyleSet): StylesResult {
+  return compareHashedStyles(before, after, styleHashes(before), styleHashes(after));
+}
+
+function compareHashedStyles(
+  before: StyleSet,
+  after: StyleSet,
+  baseHashes: Record<string, string>,
+  headHashes: Record<string, string>,
+): StylesResult {
   const pages: PageStyleDiff[] = [];
   const empty = (page: string, route: string, status: PageStyleDiff['status'], error?: string): PageStyleDiff => ({
     page,
@@ -249,9 +280,14 @@ export function compareStyleSets(before: StyleSet, after: StyleSet): StylesResul
     const b = after.pages[page];
     const route = (b ?? a)!.route;
     if (!a || !b) pages.push(empty(page, route, a ? 'removed' : 'added'));
-    else if (!a.snapshot || !b.snapshot) pages.push(empty(page, route, 'failed', a.error ?? b.error));
+    else if (a.route !== b.route) {
+      pages.push(empty(page, a.route, 'removed'), empty(page, b.route, 'added'));
+    } else if (!a.snapshot || !b.snapshot || a.error || b.error)
+      pages.push(empty(page, route, 'failed', a.error ?? b.error));
     else if (a.snapshot.status === b.snapshot.status && (a.snapshot.status ?? 0) >= 400) {
       pages.push(empty(page, route, 'failed', `both requests returned HTTP ${a.snapshot.status}`));
+    } else if (baseHashes[route] && baseHashes[route] === headHashes[route]) {
+      pages.push({ ...empty(page, route, 'same'), elements: a.snapshot.elements.length });
     } else pages.push(compareSnapshots(page, route, a.snapshot, b.snapshot));
   }
   const byRoute = new Map<string, PageStyleDiff[]>();
@@ -281,11 +317,19 @@ export function compareStyleSets(before: StyleSet, after: StyleSet): StylesResul
 
 /** Adds the browser comparison while preserving the original file-based summary. */
 export function withStyles(diff: DiffResult, base: StyleSet, head: StyleSet): DiffResult {
-  const styles = compareStyleSets(base, head);
+  // SDK callers may have edited a loaded snapshot. Derive hashes from the current data.
+  const baseHashes = styleHashes(base);
+  const headHashes = styleHashes(head);
+  const styles = compareHashedStyles(base, head, baseHashes, headHashes);
   const status = new Map<string, RouteDiff['styles']>();
   for (const key of ['same', 'different', 'unknown'] as const) {
     for (const route of styles[key]) status.set(route, key);
   }
-  const routes = diff.routes.map((r) => ({ ...r, styles: status.get(r.route) ?? 'unknown' }));
+  const routes = diff.routes.map((r) => ({
+    ...r,
+    styles: status.get(r.route) ?? 'unknown',
+    baseStyleHash: baseHashes[r.route],
+    headStyleHash: headHashes[r.route],
+  }));
   return { ...diff, styles, routes };
 }

@@ -101,6 +101,12 @@ export interface AssetChange {
 export interface RouteDiff {
   route: string;
   status: RouteStatus;
+  /** Normalized file hashes. An added or removed route has only one side. */
+  baseHash?: string;
+  headHash?: string;
+  /** Computed style hashes, when every sampled page on that side was captured successfully. */
+  baseStyleHash?: string;
+  headStyleHash?: string;
   /** Human-readable reasons, most specific first. */
   reasons: string[];
   changes: AssetChange[];

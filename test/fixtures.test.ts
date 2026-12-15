@@ -41,6 +41,10 @@ for (const [fixture, expected] of Object.entries(cases)) {
     it('reports nothing for a clean rebuild of the same source', () => {
       const d = diff('rebuild');
       assert.deepEqual(d.summary.changed, []);
+      for (const r of d.routes) {
+        assert.match(r.baseHash!, /^[a-f0-9]{64}$/);
+        assert.equal(r.baseHash, r.headHash, r.route);
+      }
       assert.deepEqual(d.summary.indeterminate, []);
       assert.deepEqual(d.unattributed, []);
     });

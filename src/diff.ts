@@ -84,7 +84,9 @@ function routeEntries(nb: NormalizedBuild, assets: RouteAsset[]): Map<string, Ro
 function usage(nb: NormalizedBuild): Map<string, Set<string>> {
   const out = new Map<string, Set<string>>();
   for (const r of nb.model.routes) {
-    for (const id of routeEntries(nb, r.assets).keys()) {
+    for (const asset of r.assets) {
+      const id = nb.files.get(asset.file)?.id;
+      if (id === undefined) continue;
       const set = out.get(id) ?? new Set<string>();
       set.add(r.route);
       out.set(id, set);
@@ -137,8 +139,12 @@ const SEARCHED = /\.(?:m?js|cjs|html?|rsc|json|css|txt|body|svg)$/;
 
 /** Compares two builds of the same app and reports, per route, whether its output changed and why. */
 export function diffBuilds(base: BuildModel, head: BuildModel, options: DiffOptions = {}): DiffResult {
-  const na = normalizeBuild(base);
-  const nb = normalizeBuild(head);
+  return diffNormalizedBuilds(normalizeBuild(base), normalizeBuild(head), options);
+}
+
+export function diffNormalizedBuilds(na: NormalizedBuild, nb: NormalizedBuild, options: DiffOptions = {}): DiffResult {
+  const base = na.model;
+  const head = nb.model;
   const usageA = usage(na);
   const usageB = usage(nb);
   const opaqueA = new Map(base.opaque.map((o) => [o.file, o]));
@@ -216,10 +222,17 @@ export function diffBuilds(base: BuildModel, head: BuildModel, options: DiffOpti
     if (!ra || !rb) {
       routes.push({
         route,
+        ...(ra ? { baseHash: na.routeHashes[route] } : { headHash: nb.routeHashes[route] }),
         status: ra ? 'removed' : 'added',
         reasons: [ra ? 'route no longer exists in the head build' : 'new route in the head build'],
         changes: [],
       });
+      continue;
+    }
+    const baseHash = na.routeHashes[route];
+    const headHash = nb.routeHashes[route];
+    if (baseHash && baseHash === headHash) {
+      routes.push({ route, baseHash, headHash, status: 'unchanged', reasons: [], changes: [] });
       continue;
     }
     const ea = routeEntries(na, ra.assets);
@@ -292,7 +305,15 @@ export function diffBuilds(base: BuildModel, head: BuildModel, options: DiffOpti
     if (status === 'changed' && definite.every((c) => c.role === 'prerender')) {
       reasons.unshift('only prerendered output changed (build-time data or rendering), no code change');
     }
-    routes.push({ route, status, reasons, changes, ...(pages.length ? { pages } : {}) });
+    routes.push({
+      route,
+      baseHash: na.routeHashes[route],
+      headHash: nb.routeHashes[route],
+      status,
+      reasons,
+      changes,
+      ...(pages.length ? { pages } : {}),
+    });
   }
 
   routes.sort((x, y) => compareRoutes(x.route, y.route));

@@ -6,7 +6,7 @@ import {
   emptyModel,
   pushAll,
   routeToFileStem,
-  staticClosure,
+  createStaticClosure,
   viteManifestIds,
   type ViteManifestChunk,
 } from './common.ts';
@@ -69,7 +69,11 @@ interface KitNode {
   name: string;
 }
 
-function readNode(outDir: string, index: number): KitNode | undefined {
+function readNode(
+  outDir: string,
+  index: number,
+  staticClosure: ReturnType<typeof createStaticClosure>,
+): KitNode | undefined {
   const file = `server/nodes/${index}.js`;
   const abs = path.join(outDir, file);
   if (!exists(abs)) return undefined;
@@ -81,7 +85,7 @@ function readNode(outDir: string, index: number): KitNode | undefined {
   const componentImports = [...src.matchAll(/import\(\s*['"](\.\.\/entries\/[^'"]+)['"]\s*\)/g)].map((m) =>
     path.posix.join('server/nodes', m[1]!),
   );
-  const serverFiles = staticClosure(outDir, [file, ...componentImports], {
+  const serverFiles = staticClosure([file, ...componentImports], {
     stopAt: (rel) => rel === 'server/index.js' || rel === 'server/chunks/internal.js',
   });
   const component = componentImports[0] ?? file;
@@ -128,9 +132,10 @@ function load(dir: string): BuildModel {
   const runtime = [...manifestSrc.matchAll(/"(_app\/immutable\/(?:entry|chunks)\/[^"]+\.js)"/g)]
     .map((m) => `client/${m[1]}`)
     .filter((f, i, arr) => arr.indexOf(f) === i && all.has(f));
+  const staticClosure = createStaticClosure(outDir);
   const nodes = new Map<number, KitNode | undefined>();
   const node = (i: number) => {
-    if (!nodes.has(i)) nodes.set(i, readNode(outDir, i));
+    if (!nodes.has(i)) nodes.set(i, readNode(outDir, i, staticClosure));
     return nodes.get(i);
   };
 
@@ -148,7 +153,6 @@ function load(dir: string): BuildModel {
     if (r.leaf !== undefined) useNode(r.leaf, 'page');
     if (r.leaf !== undefined) pushAll(assets, runtime, 'runtime');
     const endpointServer = staticClosure(
-      outDir,
       r.endpointFiles.map((f) => path.posix.join('server', f)),
       { stopAt: (rel) => rel === 'server/index.js' },
     );

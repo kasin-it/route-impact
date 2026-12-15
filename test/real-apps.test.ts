@@ -150,3 +150,33 @@ it('SvelteKit 2: the version hash in the app global is not a change', () => {
   assert.equal(d.framework, 'sveltekit');
   assert.deepEqual(d.unattributed, []);
 });
+
+it('reuses shared imports only within a build, including cycles and re-exports', (t) => {
+  const dir = write({
+    'index.html': '<script type="module" src="./a.js"></script>',
+    'shop.html': '<script type="module" src="./b.js"></script>',
+    'a.js': 'import "./shared.js"; import("./lazy.js")',
+    'b.js': 'import "./shared.js";',
+    'shared.js': 'export * from "./old.js";',
+    'old.js': 'import "./shared.js";',
+    'new.js': 'export default 1;',
+    'lazy.js': 'export default 2;',
+  });
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const before = loadBuild(dir);
+  fs.writeFileSync(path.join(dir, 'shared.js'), 'export * from "./new.js";');
+  const after = loadBuild(dir);
+  for (const route of before.routes) {
+    assert.deepEqual(
+      route.assets.slice(2).map((a) => a.file),
+      ['shared.js', 'old.js'],
+    );
+  }
+  for (const route of after.routes) {
+    assert.deepEqual(
+      route.assets.slice(2).map((a) => a.file),
+      ['shared.js', 'new.js'],
+    );
+  }
+  assert.deepEqual(diffBuilds(before, after).summary.changed, ['/', '/shop']);
+});

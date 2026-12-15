@@ -219,6 +219,30 @@ export async function captureBuild(
   }
 }
 
+/**
+ * Local static servers get distinct ports and browser profiles. Custom and
+ * framework servers may share ports or other state and must run in order.
+ */
+export async function capturePair(
+  base: BuildModel,
+  head: BuildModel,
+  options: CaptureOptions & ServeOptions,
+  baseRoot?: string,
+  headRoot?: string,
+): Promise<{ base: StyleSet; head: StyleSet }> {
+  if (options.serve || options.url || options.concurrency !== undefined || !staticRoot(base) || !staticRoot(head)) {
+    return { base: await captureBuild(base, baseRoot, options), head: await captureBuild(head, headRoot, options) };
+  }
+  // Wait for both browsers and servers to close even when one side fails.
+  const [a, b] = await Promise.allSettled([
+    captureBuild(base, baseRoot, options),
+    captureBuild(head, headRoot, options),
+  ]);
+  if (a.status === 'rejected') throw a.reason;
+  if (b.status === 'rejected') throw b.reason;
+  return { base: a.value, head: b.value };
+}
+
 /** Hash each route's sampled pages in URL order, independent of browser completion order. */
 export function styleHashes(set: StyleSet): Record<string, string> {
   const grouped = new Map<string, string[]>();

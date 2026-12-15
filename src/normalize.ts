@@ -57,9 +57,7 @@ export function normalizeCheckpoint(model: BuildModel, file: string, mode: 'read
   return normalize(model, { file, save: mode === 'save' });
 }
 
-function normalize(model: BuildModel, checkpoint?: { file: string; save: boolean }): NormalizedBuild {
-  const ignore = [...ALWAYS_IGNORE, ...model.ignore];
-  const rels = listFiles(model.root).filter((rel) => !ignore.some((re) => re.test(rel)));
+function prepare(model: BuildModel, rels: string[]) {
   const tokens = model.volatileTokens.filter((t) => t.length >= 4);
   const tokenRe = tokens.length ? new RegExp(tokens.map(escapeRe).join('|'), 'g') : undefined;
   const pathKey = (rel: string) => (tokenRe ? rel.replace(tokenRe, '<build>') : rel);
@@ -115,24 +113,55 @@ function normalize(model: BuildModel, checkpoint?: { file: string; save: boolean
     }
     if (tokenRe) text = text.replace(tokenRe, '⟨build⟩');
     if (subst.size) text = replaceNames(text);
-    text = text.replace(INTEGRITY, 'sha$1-⟨integrity⟩');
+    if (text.includes('sha')) text = text.replace(INTEGRITY, 'sha$1-⟨integrity⟩');
+    if (!text.includes('sourceMappingURL=')) return text;
     return text.replace(/\/[/*][#@] sourceMappingURL=[^\s*]+(?:\s*\*\/)?/g, '');
   };
 
-  const checksum = checkpoint?.save ? checkpointChecksum(model, rels) : undefined;
-  const readNormalized = (rel: string, record = false): { text?: string; hash: string } => {
+  return { proposed, counts, normalizeText };
+}
+
+function textReader(
+  model: BuildModel,
+  files: Map<string, FileFacts>,
+  normalizeText?: ReturnType<typeof prepare>['normalizeText'],
+) {
+  return (rel: string) => {
+    if (!files.has(rel)) return undefined;
     const buf = fs.readFileSync(path.join(model.root, rel));
-    if (record) checksum?.add(buf);
-    if (!isTextFile(rel, buf)) return { hash: sha(buf) };
-    const text = normalizeText(rel, buf.toString('utf8'));
-    return { text, hash: sha(text) };
+    if (!isTextFile(rel, buf)) return undefined;
+    normalizeText ??= prepare(model, [...files.keys()]).normalizeText;
+    return normalizeText(rel, buf.toString('utf8'));
+  };
+}
+
+/** Reattach the on-demand text reader to the index received from the worker. */
+export function restoreBuild(
+  model: BuildModel,
+  index: Pick<NormalizedBuild, 'files' | 'routeHashes'>,
+): NormalizedBuild {
+  const { files, routeHashes } = index;
+  const byId = new Map<string, FileFacts>();
+  for (const facts of files.values()) byId.set(facts.id, facts);
+  return { model, files, byId, routeHashes, text: textReader(model, files) };
+}
+
+function normalize(model: BuildModel, checkpoint?: { file: string; save: boolean }): NormalizedBuild {
+  const ignore = [...ALWAYS_IGNORE, ...model.ignore];
+  const rels = listFiles(model.root).filter((rel) => !ignore.some((re) => re.test(rel)));
+  const { proposed, counts, normalizeText } = prepare(model, rels);
+  const checksum = checkpoint?.save ? checkpointChecksum(model, rels) : undefined;
+  const hashFile = (rel: string) => {
+    const buf = fs.readFileSync(path.join(model.root, rel));
+    checksum?.add(buf);
+    return sha(isTextFile(rel, buf) ? normalizeText(rel, buf.toString('utf8')) : buf);
   };
 
   const cached = checkpoint && !checkpoint.save ? readHashes(checkpoint.file, model, rels) : undefined;
   const files = new Map<string, FileFacts>();
   const byId = new Map<string, FileFacts>();
   for (const [index, rel] of rels.entries()) {
-    const hash = cached?.files[index] ?? readNormalized(rel, true).hash;
+    const hash = cached?.files[index] ?? hashFile(rel);
     const base = proposed.get(rel)!;
     const anonymous = counts.get(base)! > 1;
     let id = anonymous ? `${base}@${hash.slice(0, 10)}` : base;
@@ -164,7 +193,7 @@ function normalize(model: BuildModel, checkpoint?: { file: string; save: boolean
     files,
     byId,
     routeHashes,
-    text: (rel) => (files.has(rel) ? readNormalized(rel).text : undefined),
+    text: textReader(model, files, normalizeText),
   };
 }
 

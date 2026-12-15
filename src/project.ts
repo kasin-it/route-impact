@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { loadBuild } from './adapters/index.ts';
 import { normalizeCheckpoint } from './normalize.ts';
+import type { BuildModel } from './types.ts';
 
 export const STATE_DIR = '.route-impact';
 export const DEFAULT_CHECKPOINT = 'base';
@@ -147,21 +148,26 @@ const OUTPUT_FOLDERS = ['.next', '.svelte-kit/output', '.output', 'build', 'dist
  * picked, because any folder with an .html file in it looks like a static site.
  */
 export function detectOutput(root: string, framework?: string): { output: string; framework: string } {
-  const found: { output: string; framework: string }[] = [];
+  const model = detectBuild(root, framework);
+  return { output: path.relative(root, model.root), framework: model.framework };
+}
+
+/** Keep the parsed build for callers that also need to compare or save it. */
+export function detectBuild(root: string, framework?: string): BuildModel {
+  let html: BuildModel | undefined;
   for (const folder of OUTPUT_FOLDERS) {
     const dir = path.join(root, folder);
     if (!fs.existsSync(dir)) continue;
     try {
       const model = loadBuild(dir, framework);
-      found.push({ output: path.relative(root, model.root) || folder, framework: model.framework });
+      if (model.framework !== 'static-html') return model;
+      html ??= model;
     } catch {
       // Not a build we can read: try the next folder.
     }
   }
-  // A framework build beats a folder that merely contains HTML.
-  const best = found.find((f) => f.framework !== 'static-html') ?? found[0];
-  if (!best) throw new Error(`none of ${OUTPUT_FOLDERS.join(', ')} holds a build`);
-  return best;
+  if (html) return html;
+  throw new Error(`none of ${OUTPUT_FOLDERS.join(', ')} holds a build`);
 }
 
 function git(root: string, args: string[]): string | undefined {
@@ -202,6 +208,10 @@ export function assertCheckpointName(name: string): void {
 
 /** Copies the current build output into `.route-impact/checkpoints/<name>`, replacing an older one. */
 export function saveCheckpoint(root: string, config: ProjectConfig, name: string): CheckpointMeta {
+  return writeCheckpoint(root, config, name);
+}
+
+function writeCheckpoint(root: string, config: ProjectConfig, name: string, detected?: BuildModel): CheckpointMeta {
   assertCheckpointName(name);
   const source = path.resolve(root, config.output);
   const relative = path.relative(root, source);
@@ -214,7 +224,7 @@ export function saveCheckpoint(root: string, config: ProjectConfig, name: string
     throw new Error('choose a build folder inside the project, outside ' + STATE_DIR);
   if (!fs.existsSync(source)) throw new Error(`there is no build in ${config.output}; build the app first`);
   // Loading it first makes sure we never save something that is not a readable build.
-  const model = loadBuild(source, config.framework);
+  const model = detected ?? loadBuild(source, config.framework);
   const dir = statePath(root, 'checkpoints', name);
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
@@ -312,10 +322,12 @@ export function initProject(
     runBuild(root, build);
   }
   let output = options.output;
-  let framework = options.framework;
+  const framework = options.framework;
+  let detected: BuildModel | undefined;
   if (!output) {
     try {
-      ({ output } = detectOutput(root, framework));
+      detected = detectBuild(root, framework);
+      output = path.relative(root, detected.root);
     } catch (e) {
       throw new Error(`could not find the build output (${(e as Error).message}); pass --output <folder>`);
     }
@@ -333,6 +345,6 @@ export function initProject(
     ...(options.browser ? { browser: options.browser } : {}),
   };
   writeConfig(root, config);
-  const checkpoint = saveCheckpoint(root, config, config.default);
+  const checkpoint = writeCheckpoint(root, config, config.default, detected);
   return { config, checkpoint };
 }

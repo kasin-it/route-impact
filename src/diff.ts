@@ -169,6 +169,7 @@ export function diffNormalizedBuilds(na: NormalizedBuild, nb: NormalizedBuild, o
     if (!impact) impacts.set(key, (impact = cssImpact(na.text(relA) ?? '', nb.text(relB) ?? '')));
     return impact;
   };
+  const requiredNames = new Map<CssImpact, Set<string>>();
   const found = new Map<string, Set<string>>();
   const namesIn = (root: string, file: string, impact: CssImpact, key: string): Set<string> => {
     const cacheKey = `${root}\0${file}\0${key}`;
@@ -183,7 +184,9 @@ export function diffNormalizedBuilds(na: NormalizedBuild, nb: NormalizedBuild, o
     } catch {
       return hit;
     }
-    for (const name of new Set(impact.requires.flat())) if (mentionsName(text, name)) hit.add(name);
+    let names = requiredNames.get(impact);
+    if (!names) requiredNames.set(impact, (names = new Set(impact.requires.flat())));
+    for (const name of names) if (mentionsName(text, name)) hit.add(name);
     return hit;
   };
   const usesChangedRules = (
@@ -191,15 +194,19 @@ export function diffNormalizedBuilds(na: NormalizedBuild, nb: NormalizedBuild, o
     key: string,
     sides: Array<{ root: string; assets: RouteAsset[]; skip: string; opaque: Map<string, OpaqueBundle> }>,
   ): boolean => {
+    if (!impact.requires.length) return false;
     const present = new Set<string>();
     for (const side of sides) {
       for (const asset of side.assets) {
         // The stylesheet itself always names its own classes; a shared server bundle names every route's.
         if (asset.file === side.skip || side.opaque.has(asset.file)) continue;
+        const count = present.size;
         for (const name of namesIn(side.root, asset.file, impact, key)) present.add(name);
+        // A single matching rule is enough, even on routes with thousands of prerenders.
+        if (present.size > count && impact.requires.some((names) => names.every((n) => present.has(n)))) return true;
       }
     }
-    return impact.requires.some((names) => names.every((n) => present.has(n)));
+    return false;
   };
   // Stylesheet changes held back from routes that do not mention the changed rules. When no
   // route at all mentions them, the names come from somewhere the build does not show (content

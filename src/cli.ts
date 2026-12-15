@@ -8,8 +8,8 @@ import { adapters, loadBuild } from './adapters/index.ts';
 import { buildTestViewMap, type TestViewMap } from './e2e/map.ts';
 import { listCandidates, selectTests, selectionArgs } from './e2e/select.ts';
 import type { E2EListPair, E2EReport } from './e2e/types.ts';
-import { diffBuilds, diffNormalizedBuilds } from './diff.ts';
-import { normalizeBuild, normalizeCheckpoint } from './normalize.ts';
+import { comparePair } from './compare-pair.ts';
+import { normalizeBuild } from './normalize.ts';
 import { compareGitBase, doctor, explainDiff } from './index.ts';
 import {
   checkpointBuildDir,
@@ -35,6 +35,7 @@ import { cmdPlaywright } from './playwright/cli.ts';
 import { formatMarkdown, formatText } from './report.ts';
 import {
   captureBuild,
+  capturePair,
   loadStyleSet,
   saveStyleSet,
   staticRoot,
@@ -275,17 +276,14 @@ async function cmdDiff(argv: string[], verify: boolean, diagnose = false): Promi
     if (values.from || values.to) fail('--from and --to name checkpoints; they cannot be combined with build folders');
     const base = loadBuild(positionals[0]!, values.framework);
     const head = loadBuild(positionals[1]!, values.framework ?? base.framework);
-    diff = diffBuilds(base, head, {
+    diff = await comparePair(base, head, {
       baseLabel: positionals[0],
       headLabel: positionals[1],
       strictCss: values['strict-css'],
     });
     if (wantStyles) {
       const flags = styleFlags(values);
-      styles = {
-        base: await captureBuild(base, undefined, flags),
-        head: await captureBuild(head, undefined, flags),
-      };
+      styles = await capturePair(base, head, flags);
     }
   } else {
     // Project mode: a saved checkpoint against the current build (or another checkpoint).
@@ -310,15 +308,19 @@ async function cmdDiff(argv: string[], verify: boolean, diagnose = false): Promi
     const framework = values.framework ?? config.framework;
     const baseModel = loadBuild(checkpointBuildDir(root, from.name), framework);
     const headModel = loadBuild(head, framework ?? baseModel.framework);
-    const before = normalizeCheckpoint(baseModel, checkpointHashesFile(root, from.name));
-    const after = values.to
-      ? normalizeCheckpoint(headModel, checkpointHashesFile(root, values.to))
-      : normalizeBuild(headModel);
-    diff = diffNormalizedBuilds(before, after, {
-      baseLabel: `checkpoint "${from.name}"${describe(from)}`,
-      headLabel,
-      strictCss: values['strict-css'],
-    });
+    diff = await comparePair(
+      baseModel,
+      headModel,
+      {
+        baseLabel: `checkpoint "${from.name}"${describe(from)}`,
+        headLabel,
+        strictCss: values['strict-css'],
+      },
+      {
+        base: checkpointHashesFile(root, from.name),
+        head: values.to ? checkpointHashesFile(root, values.to) : undefined,
+      },
+    );
     if (wantStyles) {
       const flags = styleFlags(values, config);
       const base = await checkpointStyles(root, baseModel, from.name, flags);

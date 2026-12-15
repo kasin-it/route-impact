@@ -3,9 +3,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { loadBuild } from './adapters/index.ts';
-import { diffBuilds } from './diff.ts';
-import { copyTree, detectBuildCommand, detectOutput, runBuild, STATE_DIR } from './project.ts';
-import { captureBuild, withStyles, type CaptureOptions, type ServeOptions } from './styles/index.ts';
+import { comparePair } from './compare-pair.ts';
+import { copyTree, detectBuildCommand, detectBuild, runBuild, STATE_DIR } from './project.ts';
+import { captureBuild, capturePair, withStyles, type CaptureOptions, type ServeOptions } from './styles/index.ts';
 import type { BuildModel, DiffResult } from './types.ts';
 
 export interface ProjectComparison {
@@ -27,7 +27,8 @@ function build(root: string, options: ProjectComparison, temp: string): BuildMod
   const command = options.build ?? detectBuildCommand(root);
   if (!command) throw new Error('no build script found. Pass --build "<command>"');
   runBuild(root, command);
-  const output = options.output ?? detectOutput(root, options.framework).output;
+  const detected = options.output === undefined ? detectBuild(root, options.framework) : undefined;
+  const output = options.output ?? path.relative(root, detected!.root);
   let dir = path.resolve(root, output);
   if (dir === path.resolve(root)) {
     // Plain HTML projects can serve the repository itself. Compare just the site
@@ -35,7 +36,7 @@ function build(root: string, options: ProjectComparison, temp: string): BuildMod
     dir = fs.mkdtempSync(path.join(temp, 'site-'));
     copyTree(root, dir, new Set([STATE_DIR, '.git', 'node_modules']));
   }
-  const model = loadBuild(dir, options.framework);
+  const model = detected ?? loadBuild(dir, options.framework);
   if (!model.routes.length) throw new Error(`no routes found in ${output}. Check the framework and build output`);
   return model;
 }
@@ -103,17 +104,14 @@ export async function compareGitBase(root: string, ref: string, options: GitComp
     installBase(baseRoot, checkout, options.install);
     const base = build(baseRoot, options, temp);
     const head = build(root, { ...options, framework: base.framework }, temp);
-    const diff = diffBuilds(base, head, {
+    const diff = await comparePair(base, head, {
       baseLabel: `${ref}@${commit}`,
       headLabel: 'working tree',
       strictCss: options.strictCss,
     });
     if (!options.capture) return diff;
-    return withStyles(
-      diff,
-      await captureBuild(base, baseRoot, options.capture),
-      await captureBuild(head, root, options.capture),
-    );
+    const styles = await capturePair(base, head, options.capture, baseRoot, root);
+    return withStyles(diff, styles.base, styles.head);
   } finally {
     if (added) git(repo, ['worktree', 'remove', '--force', checkout]);
     fs.rmSync(temp, { recursive: true, force: true });
@@ -141,7 +139,7 @@ export async function doctor(
     copyTree(first.root, snapshot, first.framework === 'next' ? new Set(['cache']) : undefined);
     const styles = options.capture && (await captureBuild(first, root, options.capture));
     const second = build(root, { ...options, framework: first.framework }, temp);
-    let diff = diffBuilds({ ...first, root: snapshot }, second, {
+    let diff = await comparePair({ ...first, root: snapshot }, second, {
       baseLabel: 'first build',
       headLabel: 'second build',
       strictCss: options.strictCss,

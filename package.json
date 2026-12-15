@@ -1,6 +1,6 @@
 {
   "name": "route-impact",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Compare two production builds of a web app and report which routes changed, and why.",
   "keywords": [
     "build",

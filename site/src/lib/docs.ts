@@ -28,15 +28,30 @@ export const lastUpdated = (docs: Doc[]) => new Date(Math.max(...docs.map((d) =>
 /** YAML frontmatter that agents use for attribution and to judge staleness. */
 export function frontmatter(fields: { title: string; description: string; url: string; updated: Date }): string {
   const quote = (s: string) => JSON.stringify(s);
-  return ['---', `title: ${quote(fields.title)}`, `description: ${quote(fields.description)}`, `canonical_url: ${fields.url}`, `last_updated: ${isoDate(fields.updated)}`, '---'].join('\n');
+  return [
+    '---',
+    `title: ${quote(fields.title)}`,
+    `description: ${quote(fields.description)}`,
+    `canonical_url: ${fields.url}`,
+    `last_updated: ${isoDate(fields.updated)}`,
+    '---',
+  ].join('\n');
 }
 
 /** A documentation page as a standalone Markdown document. */
 export function docMarkdown(doc: Doc, site: URL | undefined): string {
-  const head = frontmatter({ title: doc.data.title, description: doc.data.description, url: absolute(docPath(doc), site), updated: doc.data.updated });
+  const head = frontmatter({
+    title: doc.data.title,
+    description: doc.data.description,
+    url: absolute(docPath(doc), site),
+    updated: doc.data.updated,
+  });
   return `${head}\n\n# ${doc.data.title}\n\n${(doc.body ?? '').trim()}\n`;
 }
 
-export const markdownResponse = (body: string) => new Response(body, { headers: { 'Content-Type': 'text/markdown; charset=utf-8' } });
-export const textResponse = (body: string) => new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
-export const xmlResponse = (body: string) => new Response(body, { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
+export const markdownResponse = (body: string) =>
+  new Response(body, { headers: { 'Content-Type': 'text/markdown; charset=utf-8' } });
+export const textResponse = (body: string) =>
+  new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+export const xmlResponse = (body: string) =>
+  new Response(body, { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });

@@ -2,10 +2,61 @@
 title: CI
 description: Run route-impact on every pull request in GitHub Actions by building the base commit and the pull request and comparing the two build folders.
 order: 4
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
-In CI there is no saved checkpoint, so build both versions in the job and pass the two build folders.
+## Route impact Action
+
+The [reusable Action](https://github.com/kasin-it/route-impact/blob/main/action.yml) builds the pull request base in a temporary checkout. It builds the current checkout once and writes a Markdown job summary on the pull request run. It needs no write token and posts no comments.
+
+```yaml
+name: Route impact
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  impact:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - uses: kasin-it/route-impact@main
+        id: impact
+```
+
+Use a reviewed commit SHA in place of `@main` to pin the Action. Install the current app dependencies before the comparison. The Action installs its own runtime dependency separately and prepares the base automatically. For a monorepo use `working-directory` to point at the app.
+
+By default, changed routes are advisory. Run `route-impact doctor` first to identify unstable pages. To enforce a specific scope, supply `expect` on the Action step.
+
+```yaml
+        with:
+          expect: /checkout,/cart
+          fail-on-unexpected: 'true'
+```
+
+| Input | Meaning |
+| --- | --- |
+| `base` | Local revision. Defaults to the PR base SHA or `origin/main` outside a PR |
+| `working-directory` | App path relative to the checkout, default `.` |
+| `install` | Baseline install command. Defaults to lockfile detection, or use `none` |
+| `build`, `output` | Build command and relative output folder for both versions |
+| `expect` | Comma-separated routes or globs. Leave empty to generate a report only |
+| `fail-on-unexpected` | Defaults to `true`. With `false`, a failed verification still produces a failed verdict but the step succeeds. Build and input errors always fail |
+| `styles` | `off`, `also` or `only`. Enable only on trusted builds with a compatible browser |
+
+Outputs are `report` (absolute JSON path on the runner), `changed` (JSON array including added, removed and style-changed routes), `indeterminate` (JSON array) and `verdict` (`report`, `passed` or `failed`). Keep the JSON report for [Playwright](/docs/playwright) or the [e2e test selector](/docs/e2e). A missing or unreadable comparison must never mean that no tests need to run.
+
+Use a pull request job with read-only permissions. Install and build commands execute project code. Keep credentials and privileged environments out of untrusted builds. The Action uses Bash and Node 22.18 or newer.
+
+## Manual comparison
+
+You can also build both versions in the same folder and pass the two build directories. This is useful when the bundler writes absolute paths into the output.
 
 ## The steps
 
@@ -16,7 +67,7 @@ In CI there is no saved checkpoint, so build both versions in the job and pass t
 
 Build both sides in the same folder with the same Node version, lockfile and environment variables. See [Troubleshooting](/docs/troubleshooting) for why.
 
-## GitHub Actions
+## Manual GitHub Actions workflow
 
 This example is for a Next.js app, where the output folder is `.next`. Replace `.next` with your framework's output folder.
 

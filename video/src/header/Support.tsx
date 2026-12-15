@@ -1,9 +1,9 @@
 import React from 'react';
-import {AbsoluteFill, useCurrentFrame} from 'remotion';
-import {Wordmark} from '../components/Wordmark';
-import {pop, rise} from '../motion';
-import {c, mono, sans, display} from '../theme';
-import {FRAMEWORKS} from './frameworks';
+import { AbsoluteFill, useCurrentFrame } from 'remotion';
+import { Wordmark } from '../components/Wordmark';
+import { pop, rise } from '../motion';
+import { c, mono, sans, display } from '../theme';
+import { FRAMEWORKS } from './frameworks';
 
 export const SUPPORT_FRAMES = 160;
 
@@ -17,12 +17,23 @@ export const Support: React.FC = () => {
   const head = rise(frame, 4, 22);
   const brand = rise(frame, 46, 24);
   return (
-    <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center'}}>
-      <div style={{width: 4 * TILE_W + 3 * GAP}}>
-        <div style={{fontFamily: display, fontWeight: 700, letterSpacing: -2.2, fontSize: 66, color: c.paper, lineHeight: 1, opacity: head, transform: `translateY(${(1 - head) * 24}px)`}}>
+    <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ width: 4 * TILE_W + 3 * GAP }}>
+        <div
+          style={{
+            fontFamily: display,
+            fontWeight: 700,
+            letterSpacing: -2.2,
+            fontSize: 66,
+            color: c.paper,
+            lineHeight: 1,
+            opacity: head,
+            transform: `translateY(${(1 - head) * 24}px)`,
+          }}
+        >
           Works with the build you already have.
         </div>
-        <div style={{display: 'flex', flexWrap: 'wrap', gap: GAP, marginTop: 50}}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: GAP, marginTop: 50 }}>
           {FRAMEWORKS.map((fw, i) => {
             const p = pop(frame, 14 + i * 4);
             return (
@@ -44,9 +55,20 @@ export const Support: React.FC = () => {
                 <svg viewBox="0 0 24 24" width={62} height={62} fill={c.paper}>
                   <path d={fw.icon.path} />
                 </svg>
-                <div style={{fontFamily: sans, fontWeight: 600, fontSize: 38, color: c.paper, letterSpacing: -0.8, marginTop: 20}}>{fw.name}</div>
-                <div style={{fontFamily: mono, fontSize: 22, color: c.ok, marginTop: 8}}>{fw.tested}</div>
-                <div style={{fontFamily: sans, fontSize: 21, color: c.muted, marginTop: 4}}>{fw.note}</div>
+                <div
+                  style={{
+                    fontFamily: sans,
+                    fontWeight: 600,
+                    fontSize: 38,
+                    color: c.paper,
+                    letterSpacing: -0.8,
+                    marginTop: 20,
+                  }}
+                >
+                  {fw.name}
+                </div>
+                <div style={{ fontFamily: mono, fontSize: 22, color: c.ok, marginTop: 8 }}>{fw.tested}</div>
+                <div style={{ fontFamily: sans, fontSize: 21, color: c.muted, marginTop: 4 }}>{fw.note}</div>
                 <span
                   style={{
                     position: 'absolute',
@@ -72,9 +94,20 @@ export const Support: React.FC = () => {
             );
           })}
           {/* The eighth cell is the name. */}
-          <div style={{width: TILE_W, height: TILE_H, display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingLeft: 26, boxSizing: 'border-box', opacity: brand}}>
+          <div
+            style={{
+              width: TILE_W,
+              height: TILE_H,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              paddingLeft: 26,
+              boxSizing: 'border-box',
+              opacity: brand,
+            }}
+          >
             {frame >= 44 ? <Wordmark size={40} delay={46} /> : null}
-            <div style={{fontFamily: sans, fontSize: 24, color: c.muted, lineHeight: 1.3, marginTop: 6}}>
+            <div style={{ fontFamily: sans, fontSize: 24, color: c.muted, lineHeight: 1.3, marginTop: 6 }}>
               Know which pages your
               <br />
               PR really changed.

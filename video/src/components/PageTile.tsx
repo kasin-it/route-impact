@@ -1,6 +1,6 @@
 import React from 'react';
-import {interpolateColors} from 'remotion';
-import {c, mono, sans} from '../theme';
+import { interpolateColors } from 'remotion';
+import { c, mono, sans } from '../theme';
 
 export const TILE_W = 300;
 export const TILE_H = 236;
@@ -13,7 +13,7 @@ export const PageTile: React.FC<{
   tag?: string;
   price?: string;
   style?: React.CSSProperties;
-}> = ({route, heat = 0, tone = c.ok, tag, price, style}) => {
+}> = ({ route, heat = 0, tone = c.ok, tag, price, style }) => {
   const border = interpolateColors(heat, [0, 1], [c.line, tone]);
   return (
     <div
@@ -29,20 +29,40 @@ export const PageTile: React.FC<{
         ...style,
       }}
     >
-      <div style={{height: 44, background: c.raised, display: 'flex', alignItems: 'center', gap: 7, padding: '0 14px', borderBottom: `2px solid ${c.line}`}}>
+      <div
+        style={{
+          height: 44,
+          background: c.raised,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 7,
+          padding: '0 14px',
+          borderBottom: `2px solid ${c.line}`,
+        }}
+      >
         {[0, 1, 2].map((i) => (
-          <span key={i} style={{width: 9, height: 9, borderRadius: 9, background: c.dim}} />
+          <span key={i} style={{ width: 9, height: 9, borderRadius: 9, background: c.dim }} />
         ))}
-        <span style={{fontFamily: mono, fontSize: 21, color: c.paper, marginLeft: 8}}>{route}</span>
+        <span style={{ fontFamily: mono, fontSize: 21, color: c.paper, marginLeft: 8 }}>{route}</span>
       </div>
-      <div style={{padding: 18, display: 'flex', flexDirection: 'column', gap: 12}}>
-        <span style={{height: 14, width: '62%', borderRadius: 7, background: c.line}} />
-        <span style={{height: 10, width: '88%', borderRadius: 5, background: c.raised}} />
-        <span style={{height: 10, width: '74%', borderRadius: 5, background: c.raised}} />
+      <div style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <span style={{ height: 14, width: '62%', borderRadius: 7, background: c.line }} />
+        <span style={{ height: 10, width: '88%', borderRadius: 5, background: c.raised }} />
+        <span style={{ height: 10, width: '74%', borderRadius: 5, background: c.raised }} />
         {price ? (
-          <span style={{fontFamily: mono, fontWeight: 700, fontSize: 30, color: interpolateColors(heat, [0, 1], [c.muted, tone]), marginTop: 4}}>{price}</span>
+          <span
+            style={{
+              fontFamily: mono,
+              fontWeight: 700,
+              fontSize: 30,
+              color: interpolateColors(heat, [0, 1], [c.muted, tone]),
+              marginTop: 4,
+            }}
+          >
+            {price}
+          </span>
         ) : (
-          <span style={{height: 10, width: '50%', borderRadius: 5, background: c.raised}} />
+          <span style={{ height: 10, width: '50%', borderRadius: 5, background: c.raised }} />
         )}
       </div>
       {tag ? (

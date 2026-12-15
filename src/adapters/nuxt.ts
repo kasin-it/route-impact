@@ -7,7 +7,8 @@ import type { Adapter } from './index.ts';
 
 function resolveOutput(dir: string): string | undefined {
   for (const candidate of [dir, path.join(dir, '.output')]) {
-    if (exists(path.join(candidate, 'nitro.json')) && exists(path.join(candidate, 'server', 'chunks'))) return candidate;
+    if (exists(path.join(candidate, 'nitro.json')) && exists(path.join(candidate, 'server', 'chunks')))
+      return candidate;
   }
   return undefined;
 }
@@ -44,8 +45,17 @@ function readClientManifest(file: string): ClientManifest {
         const key = propKey(dep.key);
         if (!key) continue;
         for (const inner of dep.value.properties) {
-          if (inner.type === 'Property' && propKey(inner.key) === 'preload' && inner.value.type === 'ObjectExpression') {
-            out.preload.set(key, inner.value.properties.flatMap((x) => (x.type === 'Property' ? [propKey(x.key)].filter((k): k is string => !!k) : [])));
+          if (
+            inner.type === 'Property' &&
+            propKey(inner.key) === 'preload' &&
+            inner.value.type === 'ObjectExpression'
+          ) {
+            out.preload.set(
+              key,
+              inner.value.properties.flatMap((x) =>
+                x.type === 'Property' ? [propKey(x.key)].filter((k): k is string => !!k) : [],
+              ),
+            );
           }
         }
       }
@@ -99,7 +109,12 @@ function readRouteTable(entryRel: string, src: string): { routes: NuxtRoute[]; l
         if (chunk) routes.push({ path: routePath, serverChunk: chunk });
       }
     }
-    if (node.type === 'VariableDeclarator' && node.id.type === 'Identifier' && /layouts_default$/.test(node.id.name) && node.init?.type === 'ObjectExpression') {
+    if (
+      node.type === 'VariableDeclarator' &&
+      node.id.type === 'Identifier' &&
+      node.id.name.endsWith('layouts_default') &&
+      node.init?.type === 'ObjectExpression'
+    ) {
       for (const p of node.init.properties) {
         if (p.type !== 'Property') continue;
         const chunk = importIn(p.value as AnyNode);
@@ -140,7 +155,11 @@ function load(dir: string): BuildModel {
     // Nitro's public-asset table: etags hash the raw files (prerender timestamps included).
     { pattern: /("?etag"?\s*:\s*)"\\"[^"\\]*\\""/g, replacement: '$1"⟨etag⟩"', files: /^server\// },
     // Nitro's table of public files (sizes, paths) is sorted by hashed name; the files themselves are compared directly.
-    { pattern: /^const assets = \{[\s\S]*?^\};/m, replacement: 'const assets = ⟨public asset table⟩;', files: /^server\/chunks\/nitro\// },
+    {
+      pattern: /^const assets = \{[\s\S]*?^\};/m,
+      replacement: 'const assets = ⟨public asset table⟩;',
+      files: /^server\/chunks\/nitro\//,
+    },
     // Payloads are serialized with devalue, so `prerenderedAt` is a bare epoch-ms number.
     { pattern: /\b1[6-9]\d{11}\b/g, replacement: '⟨time⟩', files: /(?:_payload\.json|\.html)$/ },
   );
@@ -149,7 +168,8 @@ function load(dir: string): BuildModel {
   for (const [src, file] of cm.fileOf) model.logicalIds.set(`public/_nuxt/${file}`, src);
   const nameCount = new Map<string, number>();
   for (const n of cm.nameOf.values()) nameCount.set(n, (nameCount.get(n) ?? 0) + 1);
-  for (const [file, name] of cm.nameOf) if (nameCount.get(name) === 1) model.logicalIds.set(`public/_nuxt/${file}`, `chunk:${name}`);
+  for (const [file, name] of cm.nameOf)
+    if (nameCount.get(name) === 1) model.logicalIds.set(`public/_nuxt/${file}`, `chunk:${name}`);
   const runtime = cm.entryKey ? clientAssetsOf(cm, cm.entryKey) : [];
 
   const entryRel = 'server/chunks/virtual/entry.mjs';
@@ -164,7 +184,9 @@ function load(dir: string): BuildModel {
   const ssrStyles = new Map<string, string>();
   const stylesRel = 'server/chunks/virtual/styles.mjs';
   if (all.has(stylesRel)) {
-    for (const m of readText(path.join(out, stylesRel)).matchAll(/"([^"]+\.vue)"\s*:\s*\(\)\s*=>\s*import\(\s*['"]([^'"]+)['"]/g)) {
+    for (const m of readText(path.join(out, stylesRel)).matchAll(
+      /"([^"]+\.vue)"\s*:\s*\(\)\s*=>\s*import\(\s*['"]([^'"]+)['"]/g,
+    )) {
       ssrStyles.set(m[1]!, path.posix.normalize(path.posix.join('server/chunks/virtual', m[2]!)));
     }
   }
@@ -179,7 +201,12 @@ function load(dir: string): BuildModel {
     if (pageSrc) {
       const client = clientAssetsOf(cm, pageSrc);
       const own = cm.fileOf.get(pageSrc);
-      for (const f of client) assets.push({ file: f, role: own && f.endsWith(own) ? 'page' : f.endsWith('.css') ? 'css' : 'client', segment: pageSrc });
+      for (const f of client)
+        assets.push({
+          file: f,
+          role: own && f.endsWith(own) ? 'page' : f.endsWith('.css') ? 'css' : 'client',
+          segment: pageSrc,
+        });
     }
     if (defaultLayout) {
       const layoutSrc = sourceOf(out, defaultLayout) ?? 'layouts/default.vue';
@@ -190,7 +217,13 @@ function load(dir: string): BuildModel {
     }
     pushAll(assets, runtime, 'runtime');
     const stem = routeToFileStem(route);
-    for (const f of [`public/${stem}/index.html`, `public/${stem}.html`, `public/${stem}/_payload.json`, stem === 'index' ? 'public/index.html' : '', stem === 'index' ? 'public/_payload.json' : '']) {
+    for (const f of [
+      `public/${stem}/index.html`,
+      `public/${stem}.html`,
+      `public/${stem}/_payload.json`,
+      stem === 'index' ? 'public/index.html' : '',
+      stem === 'index' ? 'public/_payload.json' : '',
+    ]) {
       if (f && all.has(f)) assets.push({ file: f, role: 'prerender' });
     }
     model.routes.push({ route, kind: 'page', assets });

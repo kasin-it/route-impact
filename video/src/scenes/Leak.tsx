@@ -1,10 +1,10 @@
 import React from 'react';
-import {AbsoluteFill, useCurrentFrame} from 'remotion';
-import {Backdrop} from '../components/Backdrop';
-import {Reveal} from '../components/Caption';
-import {PageTile, TILE_H, TILE_W} from '../components/PageTile';
-import {ease, pop, rise, shake} from '../motion';
-import {c, mono, display} from '../theme';
+import { AbsoluteFill, useCurrentFrame } from 'remotion';
+import { Backdrop } from '../components/Backdrop';
+import { Reveal } from '../components/Caption';
+import { PageTile, TILE_H, TILE_W } from '../components/PageTile';
+import { ease, pop, rise, shake } from '../motion';
+import { c, mono, display } from '../theme';
 
 const ROUTES = ['/', '/about', '/checkout', '/shop', '/shop/cart'];
 const GAP = 40;
@@ -15,17 +15,17 @@ const BOTTOM = TOP + TILE_H + 8;
 const CHIP_Y = 800;
 
 type Pt = [number, number];
-const wires: {from: Pt; to: Pt; tone: string; hit: number}[] = [
-  {from: [640, CHIP_Y], to: [centerX(2) - 40, BOTTOM], tone: c.ok, hit: 2},
-  {from: [1230, CHIP_Y], to: [centerX(2) + 40, BOTTOM], tone: c.ok, hit: 2},
-  {from: [1230, CHIP_Y], to: [centerX(3), BOTTOM], tone: c.bad, hit: 3},
+const wires: { from: Pt; to: Pt; tone: string; hit: number }[] = [
+  { from: [640, CHIP_Y], to: [centerX(2) - 40, BOTTOM], tone: c.ok, hit: 2 },
+  { from: [1230, CHIP_Y], to: [centerX(2) + 40, BOTTOM], tone: c.ok, hit: 2 },
+  { from: [1230, CHIP_Y], to: [centerX(3), BOTTOM], tone: c.bad, hit: 3 },
 ];
-const curve = ({from, to}: {from: Pt; to: Pt}) => {
+const curve = ({ from, to }: { from: Pt; to: Pt }) => {
   const midY = (from[1] + to[1]) / 2;
-  return {c1: [from[0], midY] as Pt, c2: [to[0], midY] as Pt};
+  return { c1: [from[0], midY] as Pt, c2: [to[0], midY] as Pt };
 };
-const pointOn = (w: {from: Pt; to: Pt}, t: number): Pt => {
-  const {c1, c2} = curve(w);
+const pointOn = (w: { from: Pt; to: Pt }, t: number): Pt => {
+  const { c1, c2 } = curve(w);
   const u = 1 - t;
   const at = (k: 0 | 1) => u * u * u * w.from[k] + 3 * u * u * t * c1[k] + 3 * u * t * t * c2[k] + t * t * t * w.to[k];
   return [at(0), at(1)];
@@ -45,8 +45,18 @@ export const Leak: React.FC = () => {
   return (
     <Backdrop glow={c.bad}>
       <AbsoluteFill>
-        <div style={{position: 'absolute', top: 96, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 22}}>
-          <Reveal text="Your diff shows files." at={4} style={{color: c.muted}} />
+        <div
+          style={{
+            position: 'absolute',
+            top: 96,
+            left: 0,
+            right: 0,
+            display: 'flex',
+            justifyContent: 'center',
+            gap: 22,
+          }}
+        >
+          <Reveal text="Your diff shows files." at={4} style={{ color: c.muted }} />
           <Reveal text="Users see pages." at={26} />
         </div>
 
@@ -75,25 +85,44 @@ export const Leak: React.FC = () => {
           );
         })}
 
-        <svg width={1920} height={1080} style={{position: 'absolute', inset: 0}}>
+        <svg width={1920} height={1080} style={{ position: 'absolute', inset: 0 }}>
           {wires.map((w, i) => {
-            const {c1, c2} = curve(w);
+            const { c1, c2 } = curve(w);
             const d = `M ${w.from[0]} ${w.from[1]} C ${c1[0]} ${c1[1]}, ${c2[0]} ${c2[1]}, ${w.to[0]} ${w.to[1]}`;
             const [x, y] = pointOn(w, travel);
             const lit = heat;
             return (
               <g key={i}>
-                <path d={d} fill="none" stroke={c.line} strokeWidth={4} pathLength={1} strokeDasharray={1} strokeDashoffset={1 - draw} />
-                <path d={d} fill="none" stroke={w.tone} strokeWidth={4} pathLength={1} strokeDasharray={1} strokeDashoffset={1 - travel} opacity={0.35 + 0.65 * lit} />
-                {travel > 0 && travel < 1 ? <circle cx={x} cy={y} r={11} fill={w.tone} style={{filter: `drop-shadow(0 0 14px ${w.tone})`}} /> : null}
+                <path
+                  d={d}
+                  fill="none"
+                  stroke={c.line}
+                  strokeWidth={4}
+                  pathLength={1}
+                  strokeDasharray={1}
+                  strokeDashoffset={1 - draw}
+                />
+                <path
+                  d={d}
+                  fill="none"
+                  stroke={w.tone}
+                  strokeWidth={4}
+                  pathLength={1}
+                  strokeDasharray={1}
+                  strokeDashoffset={1 - travel}
+                  opacity={0.35 + 0.65 * lit}
+                />
+                {travel > 0 && travel < 1 ? (
+                  <circle cx={x} cy={y} r={11} fill={w.tone} style={{ filter: `drop-shadow(0 0 14px ${w.tone})` }} />
+                ) : null}
               </g>
             );
           })}
         </svg>
 
         {[
-          {x: 640, label: 'app/routes/checkout.jsx', at: 30},
-          {x: 1230, label: 'app/components/Price.jsx', at: 36},
+          { x: 640, label: 'app/routes/checkout.jsx', at: 30 },
+          { x: 1230, label: 'app/components/Price.jsx', at: 36 },
         ].map((chip) => {
           const p = pop(frame, chip.at);
           return (
@@ -115,7 +144,7 @@ export const Leak: React.FC = () => {
                 whiteSpace: 'nowrap',
               }}
             >
-              <span style={{color: c.changed}}>M </span>
+              <span style={{ color: c.changed }}>M </span>
               {chip.label}
             </div>
           );
@@ -137,7 +166,7 @@ export const Leak: React.FC = () => {
             transform: `translateY(${(1 - verdict) * 30}px)`,
           }}
         >
-          Nobody looked at <span style={{color: c.bad}}>/shop</span>.
+          Nobody looked at <span style={{ color: c.bad }}>/shop</span>.
         </div>
       </AbsoluteFill>
     </Backdrop>

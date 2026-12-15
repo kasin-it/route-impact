@@ -58,16 +58,21 @@ export function urlPath(url: string, basePath = ''): string | undefined {
   } else {
     return undefined;
   }
-  if (basePath && p.startsWith(basePath)) p = p.slice(basePath.length) || '/';
+  const prefix = basePath.replace(/\/+$/, '');
+  if (prefix && (p === prefix || p.startsWith(prefix + '/'))) p = p.slice(prefix.length) || '/';
   p = p.replace(/\/index\.html?$/, '/');
   if (p.length > 1) p = p.replace(/\/+$/, '');
-  return decodeURI(p);
+  try {
+    return decodeURI(p);
+  } catch {
+    return p;
+  }
 }
 
 /** The route pattern a concrete path belongs to; static routes win over dynamic ones. */
 export function matchRoute(p: string, routes: string[]): string | undefined {
   if (routes.includes(p)) return p;
-  const dynamic = routes.filter((r) => r.includes('[') && routeMatches(p, r));
+  const dynamic = routes.filter((r) => (r.includes('[') || r.includes('/(')) && routeMatches(p, r));
   dynamic.sort((a, b) => (a.match(/\[/g)?.length ?? 0) - (b.match(/\[/g)?.length ?? 0) || b.length - a.length);
   return dynamic[0];
 }
@@ -101,9 +106,10 @@ export function buildTestViewMap(options: BuildMapOptions): TestViewMap {
       source: result.source ? { file: result.source.file, line: result.source.line } : undefined,
       views: [],
       unmatched: [],
-      complete: false,
+      complete: true,
     });
-    if (result.status === 'passed' || result.status === 'flaky') t.complete = true;
+    // A passing target must not hide a partial recording on another target.
+    if (result.status !== 'passed' && result.status !== 'flaky') t.complete = false;
     for (const attempt of result.attempts ?? []) {
       for (const step of attempt.steps ?? []) {
         if (step.api === 'app.open') visit(t, step.label && step.label.length ? step.label : '/');
@@ -151,5 +157,10 @@ export function buildTestViewMap(options: BuildMapOptions): TestViewMap {
     t.unmatched.sort();
     for (const r of t.recordings ?? []) r.views.sort();
   }
-  return { schema: 'route-impact/test-views-1', createdAt: new Date().toISOString(), routes: [...routes].sort(), tests };
+  return {
+    schema: 'route-impact/test-views-1',
+    createdAt: new Date().toISOString(),
+    routes: [...routes].sort(),
+    tests,
+  };
 }

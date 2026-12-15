@@ -13,12 +13,21 @@ const examples = fs
 
 describe('examples', () => {
   it('has one example per supported framework', () => {
-    assert.deepEqual(examples.sort(), ['angular', 'astro', 'nextjs', 'nuxt', 'react-router', 'static-html', 'sveltekit']);
+    assert.deepEqual(examples.sort(), [
+      'angular',
+      'astro',
+      'nextjs',
+      'nuxt',
+      'react-router',
+      'static-html',
+      'sveltekit',
+    ]);
   });
 
   it('uses the same demo.mjs in every example', () => {
     const [first, ...rest] = examples.map((e) => fs.readFileSync(path.join(root, e, 'demo.mjs'), 'utf8'));
-    for (const [i, text] of rest.entries()) assert.equal(text, first, `${examples[i + 1]}/demo.mjs differs from ${examples[0]}/demo.mjs`);
+    for (const [i, text] of rest.entries())
+      assert.equal(text, first, `${examples[i + 1]}/demo.mjs differs from ${examples[0]}/demo.mjs`);
   });
 
   for (const name of examples) {
@@ -29,7 +38,11 @@ describe('examples', () => {
       for (const [scenario, s] of Object.entries<any>(config.scenarios)) {
         for (const e of s.edits) {
           const text = fs.readFileSync(path.join(dir, e.file), 'utf8');
-          assert.equal(text.split(e.find).length, 2, `${name}/${scenario}: ${e.file} should contain ${JSON.stringify(e.find)} once`);
+          assert.equal(
+            text.split(e.find).length,
+            2,
+            `${name}/${scenario}: ${e.file} should contain ${JSON.stringify(e.find)} once`,
+          );
         }
       }
       const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));

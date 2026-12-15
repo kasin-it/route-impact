@@ -38,19 +38,27 @@ const NEXT_IGNORE = [
 
 function resolveDistDir(dir: string): string | undefined {
   for (const candidate of [dir, path.join(dir, '.next')]) {
-    if (exists(path.join(candidate, 'BUILD_ID')) && exists(path.join(candidate, 'build-manifest.json'))) return candidate;
+    if (exists(path.join(candidate, 'BUILD_ID')) && exists(path.join(candidate, 'build-manifest.json')))
+      return candidate;
   }
   return undefined;
 }
 
-function readClientReferenceManifest(file: string, chunkModules?: Map<string, Set<string>>): ClientReferenceManifest | undefined {
+function readClientReferenceManifest(
+  file: string,
+  chunkModules?: Map<string, Set<string>>,
+): ClientReferenceManifest | undefined {
   if (!exists(file)) return undefined;
   const program = parseJs(readText(file));
   if (!program) return undefined;
   const env = collectConsts(program);
   if (chunkModules) collectChunkModules(program, env, chunkModules);
   for (const { value } of keyedAssignments(program, env)) {
-    if (value && typeof value === 'object' && ('entryJSFiles' in value || 'entryCSSFiles' in value || 'clientModules' in value)) {
+    if (
+      value &&
+      typeof value === 'object' &&
+      ('entryJSFiles' in value || 'entryCSSFiles' in value || 'clientModules' in value)
+    ) {
       return value as ClientReferenceManifest;
     }
   }
@@ -64,7 +72,8 @@ function readClientReferenceManifest(file: string, chunkModules?: Map<string, Se
  */
 function collectChunkModules(program: AnyNode, env: Map<string, unknown>, into: Map<string, Set<string>>): void {
   walk(program, (node) => {
-    if (node.type !== 'Property' || propKey(node.key) !== 'clientModules' || node.value.type !== 'ObjectExpression') return;
+    if (node.type !== 'Property' || propKey(node.key) !== 'clientModules' || node.value.type !== 'ObjectExpression')
+      return;
     for (const prop of node.value.properties) {
       if (prop.type !== 'Property') continue;
       const mod = propKey(prop.key);
@@ -89,7 +98,9 @@ function collectChunkModules(program: AnyNode, env: Map<string, unknown>, into: 
 
 /** A readable name for a client chunk from the modules it holds: `components/Price.js`, `vendor:react-dom`. */
 function chunkLabel(mods: Set<string>, appDir?: string): string | undefined {
-  const clean = [...mods].map((m) => segmentName(m, appDir) + (/\.[mc]?[jt]sx?$/.exec(m)?.[0] ?? '')).filter((m) => !m.includes('/esm/'));
+  const clean = [...mods]
+    .map((m) => segmentName(m, appDir) + (/\.[mc]?[jt]sx?$/.exec(m)?.[0] ?? ''))
+    .filter((m) => !m.includes('/esm/'));
   const own = clean.filter((m) => !m.includes('node_modules/')).sort();
   if (own.length) return own.length > 3 ? `${own.slice(0, 3).join('+')}+${own.length - 3} more` : own.join('+');
   const pkgs = [...new Set(clean.map((m) => /node_modules\/((?:@[^/]+\/)?[^/]+)/.exec(m)?.[1]).filter(Boolean))].sort();
@@ -111,7 +122,8 @@ function nftFiles(distDir: string, nftRel: string): string[] {
   for (const f of nft.files) {
     const rel = joinRel(dir, f);
     // Keep the route's compiled server code; leave out node_modules (outside .next) and global manifests.
-    if (rel && (rel.startsWith('server/chunks/') || rel.startsWith('server/app/') || rel.startsWith('server/pages/'))) out.push(rel);
+    if (rel && (rel.startsWith('server/chunks/') || rel.startsWith('server/app/') || rel.startsWith('server/pages/')))
+      out.push(rel);
   }
   return out;
 }
@@ -119,7 +131,8 @@ function nftFiles(distDir: string, nftRel: string): string[] {
 function prerenderFiles(distDir: string, all: Set<string>, base: string, stem: string): string[] {
   const prefix = `${base}/${stem}`;
   const out: string[] = [];
-  for (const ext of ['.html', '.rsc', '.meta', '.body', '.json', '.prefetch.rsc']) if (all.has(prefix + ext)) out.push(prefix + ext);
+  for (const ext of ['.html', '.rsc', '.meta', '.body', '.json', '.prefetch.rsc'])
+    if (all.has(prefix + ext)) out.push(prefix + ext);
   const segDir = `${prefix}.segments/`;
   for (const f of all) if (f.startsWith(segDir)) out.push(f);
   return out;
@@ -131,7 +144,9 @@ function referencedStatic(distDir: string, files: string[], all: Set<string>): s
   for (const f of files) {
     if (!/\.(html|rsc)$/.test(f)) continue;
     const text = readText(path.join(distDir, f));
-    const refs = f.endsWith('.html') ? htmlAssetRefs(text) : [...text.matchAll(/\/_next\/(static\/[\w@\-./[\]]+\.(?:js|css))/g)].map((m) => `/_next/${m[1]}`);
+    const refs = f.endsWith('.html')
+      ? htmlAssetRefs(text)
+      : [...text.matchAll(/\/_next\/(static\/[\w@\-./[\]]+\.(?:js|css))/g)].map((m) => `/_next/${m[1]}`);
     for (const ref of refs) {
       const m = /\/_next\/(static\/[^?#"']+)/.exec(ref);
       if (m && all.has(decodeURIComponent(m[1]!))) out.add(decodeURIComponent(m[1]!));
@@ -148,24 +163,43 @@ function load(dir: string): BuildModel {
   model.volatileTokens.push(buildId);
   const framework = tryReadJson<{ version?: string }>(path.join(distDir, 'diagnostics', 'framework.json'));
   model.frameworkVersion = framework?.version;
-  const rsf = tryReadJson<{ appDir?: string; config?: { outputFileTracingRoot?: string } }>(path.join(distDir, 'required-server-files.json'));
+  const rsf = tryReadJson<{ appDir?: string; config?: { outputFileTracingRoot?: string } }>(
+    path.join(distDir, 'required-server-files.json'),
+  );
   const appDir = rsf?.appDir?.replace(/\/+$/, '');
   if (appDir) model.volatileTokens.push(appDir);
   model.projectDir = appDir;
-  model.bundler = all.has('diagnostics/route-bundle-stats.json') || [...all].some((f) => f.startsWith('static/chunks/turbopack-')) ? 'turbopack' : 'webpack';
-  if (rsf?.config?.outputFileTracingRoot) model.volatileTokens.push(rsf.config.outputFileTracingRoot.replace(/\/+$/, ''));
+  model.bundler =
+    all.has('diagnostics/route-bundle-stats.json') || [...all].some((f) => f.startsWith('static/chunks/turbopack-'))
+      ? 'turbopack'
+      : 'webpack';
+  if (rsf?.config?.outputFileTracingRoot)
+    model.volatileTokens.push(rsf.config.outputFileTracingRoot.replace(/\/+$/, ''));
   model.ignore.push(...NEXT_IGNORE);
   // Random per-build secrets embedded in server output.
   model.volatilePatterns.push(
-    { pattern: /"(previewModeId|previewModeSigningKey|previewModeEncryptionKey|encryptionKey)":\s*"[^"]*"/g, replacement: '"$1":"⟨secret⟩"' },
-    { pattern: /process\.env\.__NEXT_PREVIEW_MODE_ID\s*=\s*"[^"]*"/g, replacement: 'process.env.__NEXT_PREVIEW_MODE_ID="⟨secret⟩"' },
+    {
+      pattern: /"(previewModeId|previewModeSigningKey|previewModeEncryptionKey|encryptionKey)":\s*"[^"]*"/g,
+      replacement: '"$1":"⟨secret⟩"',
+    },
+    {
+      pattern: /process\.env\.__NEXT_PREVIEW_MODE_ID\s*=\s*"[^"]*"/g,
+      replacement: 'process.env.__NEXT_PREVIEW_MODE_ID="⟨secret⟩"',
+    },
   );
 
   const buildManifest = tryReadJson<BuildManifest>(path.join(distDir, 'build-manifest.json')) ?? {};
-  const runtime = [...(buildManifest.rootMainFiles ?? []), ...(buildManifest.polyfillFiles ?? [])].filter((f) => all.has(f));
+  const runtime = [...(buildManifest.rootMainFiles ?? []), ...(buildManifest.polyfillFiles ?? [])].filter((f) =>
+    all.has(f),
+  );
   const bundleStats = new Map<string, string[]>();
-  for (const entry of tryReadJson<Array<{ route: string; firstLoadChunkPaths?: string[] }>>(path.join(distDir, 'diagnostics', 'route-bundle-stats.json')) ?? []) {
-    bundleStats.set(entry.route, (entry.firstLoadChunkPaths ?? []).map((p) => p.replace(/^\.next\//, '')).filter((p) => all.has(p)));
+  for (const entry of tryReadJson<Array<{ route: string; firstLoadChunkPaths?: string[] }>>(
+    path.join(distDir, 'diagnostics', 'route-bundle-stats.json'),
+  ) ?? []) {
+    bundleStats.set(
+      entry.route,
+      (entry.firstLoadChunkPaths ?? []).map((p) => p.replace(/^\.next\//, '')).filter((p) => all.has(p)),
+    );
   }
 
   const chunkModules = new Map<string, Set<string>>();
@@ -182,11 +216,16 @@ function load(dir: string): BuildModel {
     const crmRel = `server/app${entry}_client-reference-manifest.js`;
     const crm = readClientReferenceManifest(path.join(distDir, crmRel), chunkModules);
     const pageSegment = `app${entry}`;
-    const roleFor = (seg: string) => (seg === pageSegment ? 'page' : /\/layout$/.test(seg) ? 'layout' : 'client');
+    const roleFor = (seg: string) => (seg === pageSegment ? 'page' : seg.endsWith('/layout') ? 'layout' : 'client');
     if (crm?.entryJSFiles) {
       for (const [key, files] of Object.entries(crm.entryJSFiles)) {
         const seg = segmentName(key, appDir);
-        pushAll(assets, files.filter((f) => all.has(f)), roleFor(seg), seg);
+        pushAll(
+          assets,
+          files.filter((f) => all.has(f)),
+          roleFor(seg),
+          seg,
+        );
       }
     }
     if (crm?.entryCSSFiles) {
@@ -204,8 +243,14 @@ function load(dir: string): BuildModel {
         for (const f of all) {
           if (path.posix.dirname(f) !== segDir) continue;
           const base = path.posix.basename(f);
-          if (base.startsWith('layout-')) assets.push({ file: f, role: 'layout', segment: `app/${parts.slice(0, i).join('/')}${i ? '/' : ''}layout` });
-          if (i === parts.length && base.startsWith('page-')) assets.push({ file: f, role: 'page', segment: pageSegment });
+          if (base.startsWith('layout-'))
+            assets.push({
+              file: f,
+              role: 'layout',
+              segment: `app/${parts.slice(0, i).join('/')}${i ? '/' : ''}layout`,
+            });
+          if (i === parts.length && base.startsWith('page-'))
+            assets.push({ file: f, role: 'page', segment: pageSegment });
         }
       }
     }
@@ -214,7 +259,11 @@ function load(dir: string): BuildModel {
 
     const prerendered = prerenderFiles(distDir, all, 'server/app', routeToFileStem(route));
     pushAll(assets, prerendered, 'prerender');
-    pushAll(assets, referencedStatic(distDir, prerendered, all).filter((f) => !assets.some((a) => a.file === f)), 'client');
+    pushAll(
+      assets,
+      referencedStatic(distDir, prerendered, all).filter((f) => !assets.some((a) => a.file === f)),
+      'client',
+    );
     if (all.has(crmRel)) assets.push({ file: crmRel, role: 'server' });
     model.routes.push({ route, kind, assets });
   }
@@ -240,23 +289,66 @@ function load(dir: string): BuildModel {
     const serverFile = `server/${file}`;
     if (all.has(serverFile)) assets.push({ file: serverFile, role: file.endsWith('.html') ? 'prerender' : 'server' });
     pushAll(assets, nftFiles(distDir, `${serverFile}.nft.json`), 'server');
-    pushAll(assets, (buildManifest.pages?.[route] ?? []).filter((f) => all.has(f)), 'page', `pages${route}`);
-    pushAll(assets, (buildManifest.pages?.['/_app'] ?? []).filter((f) => all.has(f)), 'layout', 'pages/_app');
-    pushAll(assets, (buildManifest.polyfillFiles ?? []).filter((f) => all.has(f)), 'runtime');
+    pushAll(
+      assets,
+      (buildManifest.pages?.[route] ?? []).filter((f) => all.has(f)),
+      'page',
+      `pages${route}`,
+    );
+    pushAll(
+      assets,
+      (buildManifest.pages?.['/_app'] ?? []).filter((f) => all.has(f)),
+      'layout',
+      'pages/_app',
+    );
+    pushAll(
+      assets,
+      (buildManifest.polyfillFiles ?? []).filter((f) => all.has(f)),
+      'runtime',
+    );
     for (const f of all) {
-      if (f.startsWith(`static/chunks/pages${route === '/' ? '/index' : route}-`) && f.endsWith('.js')) assets.push({ file: f, role: 'page', segment: `pages${route}` });
+      if (f.startsWith(`static/chunks/pages${route === '/' ? '/index' : route}-`) && f.endsWith('.js'))
+        assets.push({ file: f, role: 'page', segment: `pages${route}` });
     }
     const json = `server/pages/${routeToFileStem(route)}.json`;
     if (all.has(json)) assets.push({ file: json, role: 'prerender' });
     model.routes.push({ route, kind: route.startsWith('/api/') ? 'api' : 'page', assets });
   }
 
+  // Prerendered pages of dynamic routes (`/blog/hello` for `/blog/[slug]`) belong to their route.
+  const prerenderManifest = tryReadJson<{ routes?: Record<string, { srcRoute?: string | null }> }>(
+    path.join(distDir, 'prerender-manifest.json'),
+  );
+  const byRoute = new Map(model.routes.map((r) => [r.route, r]));
+  const segmentFiles = new Map<string, string[]>();
+  for (const f of all) {
+    const m = /^(server\/app\/.+)\.segments\//.exec(f);
+    if (m) segmentFiles.set(m[1]!, [...(segmentFiles.get(m[1]!) ?? []), f]);
+  }
+  for (const [page, info] of Object.entries(prerenderManifest?.routes ?? {})) {
+    const owner = info.srcRoute && info.srcRoute !== page ? byRoute.get(info.srcRoute) : undefined;
+    if (!owner) continue;
+    const stem = routeToFileStem(page);
+    const files = [
+      ...['.html', '.rsc', '.meta', '.body', '.prefetch.rsc'].map((ext) => `server/app/${stem}${ext}`),
+      ...(segmentFiles.get(`server/app/${stem}`) ?? []),
+      ...['.html', '.json'].map((ext) => `server/pages/${stem}${ext}`),
+    ];
+    for (const file of files) if (all.has(file)) owner.assets.push({ file, role: 'prerender', page });
+  }
+
   // Next.js Turbopack can compute per-route hashes itself (opt-in, undocumented).
-  const rhm = tryReadJson<{ routes?: Record<string, { outputsHash?: string }> }>(path.join(distDir, 'diagnostics', 'routes-hashes-manifest.json'));
+  const rhm = tryReadJson<{ routes?: Record<string, { outputsHash?: string }> }>(
+    path.join(distDir, 'diagnostics', 'routes-hashes-manifest.json'),
+  );
   if (rhm?.routes) {
-    model.frameworkRouteHashes = Object.fromEntries(Object.entries(rhm.routes).map(([r, h]) => [r, h.outputsHash ?? '']));
+    model.frameworkRouteHashes = Object.fromEntries(
+      Object.entries(rhm.routes).map(([r, h]) => [r, h.outputsHash ?? '']),
+    );
   } else if (bundleStats.size) {
-    model.notes.push('Tip: build with NEXT_TURBOPACK_WRITE_ROUTES_HASHES_MANIFEST=1 so route-impact can cross-check against Next.js\'s own per-route hashes.');
+    model.notes.push(
+      "Tip: build with NEXT_TURBOPACK_WRITE_ROUTES_HASHES_MANIFEST=1 so route-impact can cross-check against Next.js's own per-route hashes.",
+    );
   }
   if (!fs.existsSync(path.join(distDir, 'app-path-routes-manifest.json')) && !Object.keys(pagesManifest).length) {
     model.notes.push('No Next.js route manifests found; is this a complete `.next` directory?');

@@ -1,3 +1,4 @@
+import { describePage } from './styles/snapshot.ts';
 import type { DiffResult, RouteDiff } from './types.ts';
 
 export interface VerifyOptions {
@@ -9,6 +10,12 @@ export interface VerifyOptions {
   requireChange?: boolean;
   /** Fail when changed files belong to no route (server entry, middleware...). Default: warn only. */
   failOnUnattributed?: boolean;
+  /**
+   * How the computed-styles check counts, when the diff has one. `also`: a route fails when its
+   * files or its styles changed. `only`: a route fails when its styles changed; routes whose
+   * styles could not be read are judged by their files.
+   */
+  styles?: 'also' | 'only';
 }
 
 export interface VerifyResult {
@@ -39,43 +46,61 @@ function globToRegExp(glob: string): RegExp {
 
 /** Turns a route pattern (`/blog/[slug]`, `/docs/[...rest]`, `/x/[[opt]]`) into a regex for concrete URLs. */
 function routePatternRegExp(route: string): RegExp {
-  const re = route
-    .split('/')
-    .map((seg) => {
-      if (/^\[\[\.\.\.[^\]]+\]\]$/.test(seg)) return '(?:.*)?';
-      if (/^\[\.\.\.[^\]]+\]$/.test(seg)) return '.+';
-      if (/^\[\[[^\]]+\]\]$/.test(seg)) return '[^/]*';
-      if (/^\[[^\]]+\]$/.test(seg)) return '[^/]+';
-      // SvelteKit route groups `(group)` don't appear in URLs.
-      if (/^\([^)]+\)$/.test(seg)) return '';
-      return seg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    })
-    .join('/')
-    .replace(/\/{2,}/g, '/');
+  let re = '';
+  for (const seg of route.split('/')) {
+    if (!seg || /^\([^)]+\)$/.test(seg)) continue;
+    // The separator belongs to the optional segment, so /docs/[[...parts]]
+    // also matches /docs. Angular and React Router use [...] for splats.
+    if (seg === '[...]' || /^\[\[\.\.\.[^\]]+\]\]$/.test(seg)) re += '(?:/.*)?';
+    else if (/^\[\.\.\.[^\]]+\]$/.test(seg)) re += '/.+';
+    else if (/^\[\[[^\]]+\]\]$/.test(seg)) re += '(?:/[^/]+)?';
+    else if (/^\[[^\]]+\]$/.test(seg)) re += '/[^/]+';
+    else re += '/' + seg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
   return new RegExp(`^${re}/?$`);
 }
 
 export function routeMatches(expect: string, route: string): boolean {
   if (expect === route) return true;
   if (expect.includes('*') && globToRegExp(expect).test(route)) return true;
-  if (/\[/.test(route) && routePatternRegExp(route).test(expect)) return true;
+  if ((route.includes('[') || route.includes('/(')) && routePatternRegExp(route).test(expect)) return true;
   return false;
 }
 
 /** Checks a diff against the routes a change was meant to touch. */
 export function verifyDiff(diff: DiffResult, options: VerifyOptions): VerifyResult {
   const isExpected = (route: string) => options.expect.some((e) => routeMatches(e, route));
-  const unexpected = diff.routes.filter((r) => (r.status === 'changed' || r.status === 'added' || r.status === 'removed') && !isExpected(r.route));
-  const indeterminate = diff.routes.filter((r) => r.status === 'indeterminate' && !isExpected(r.route));
+  const mode = options.styles;
+  if (mode && !diff.styles) throw new Error('style verification needs computed styles from both builds');
+  const filesChanged = (r: RouteDiff) => r.status === 'changed' || r.status === 'added' || r.status === 'removed';
+  // In `only` mode identical styles clear a route, whatever its files say.
+  const cleared = (r: RouteDiff) => mode === 'only' && r.styles === 'same';
+  const stylesChanged = (r: RouteDiff) => mode !== undefined && r.styles === 'different';
+  const changed = (r: RouteDiff) => stylesChanged(r) || (filesChanged(r) && !cleared(r));
+  const unexpected = diff.routes.filter((r) => !isExpected(r.route) && changed(r));
+  const indeterminate = diff.routes.filter(
+    (r) => r.status === 'indeterminate' && !isExpected(r.route) && !cleared(r) && !stylesChanged(r),
+  );
   const unknownExpected = options.expect.filter((e) => !diff.routes.some((r) => routeMatches(e, r.route)));
   const unchangedExpected = options.expect.filter(
-    (e) => !unknownExpected.includes(e) && !diff.routes.some((r) => r.status !== 'unchanged' && routeMatches(e, r.route)),
+    (e) => !unknownExpected.includes(e) && !diff.routes.some((r) => changed(r) && routeMatches(e, r.route)),
   );
   const messages: string[] = [];
-  for (const r of unexpected) messages.push(`unexpected change in ${r.route}: ${r.reasons[0] ?? r.status}`);
-  for (const r of indeterminate) messages.push(`${options.allowIndeterminate ? 'warning: ' : ''}cannot rule out a change in ${r.route}: ${r.reasons[0] ?? ''}`);
+  for (const r of unexpected) {
+    const page = stylesChanged(r)
+      ? diff.styles?.pages.find((p) => p.route === r.route && p.status === 'different')
+      : undefined;
+    messages.push(
+      `unexpected change in ${r.route}: ${page ? `computed styles differ on ${describePage(page)}` : (r.reasons[0] ?? r.status)}`,
+    );
+  }
+  for (const r of indeterminate)
+    messages.push(
+      `${options.allowIndeterminate ? 'warning: ' : ''}cannot rule out a change in ${r.route}: ${r.reasons[0] ?? ''}`,
+    );
   for (const e of unknownExpected) messages.push(`warning: expected route ${e} matches no route in the build`);
-  for (const e of unchangedExpected) messages.push(`${options.requireChange ? '' : 'warning: '}expected ${e} to change, but its output is identical`);
+  for (const e of unchangedExpected)
+    messages.push(`${options.requireChange ? '' : 'warning: '}expected ${e} to change, but no change was confirmed`);
   if (diff.unattributed.length) {
     messages.push(
       `${options.failOnUnattributed ? '' : 'warning: '}${diff.unattributed.length} changed file(s) belong to no route: ${diff.unattributed

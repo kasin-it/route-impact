@@ -1,0 +1,56 @@
+name: Route impact
+description: Build the pull request base and the current checkout, summarize affected routes and optionally verify their scope.
+inputs:
+  base:
+    description: Local Git revision. Defaults to the pull request base SHA or origin/main.
+    required: false
+  working-directory:
+    description: App directory inside the checkout.
+    default: '.'
+  expect:
+    description: Comma-separated routes or globs allowed to change. Leave empty for a report only.
+    required: false
+  build:
+    description: Build command for both versions. Defaults to the project's build script.
+    required: false
+  output:
+    description: Build output folder relative to the app. Defaults to automatic detection.
+    required: false
+  install:
+    description: Install command for the temporary baseline only. Defaults to lockfile detection. Use none to skip.
+    required: false
+  styles:
+    description: 'Computed styles on trusted builds only. Choose off, also or only.'
+    default: 'off'
+  fail-on-unexpected:
+    description: Fail the step on verification errors when expect is set. Build and input errors always fail.
+    default: 'true'
+outputs:
+  report:
+    description: Absolute path to the JSON report.
+    value: ${{ steps.compare.outputs.report }}
+  changed:
+    description: JSON array of changed, added, removed and style-changed routes.
+    value: ${{ steps.compare.outputs.changed }}
+  indeterminate:
+    description: JSON array of routes with indeterminate build impact.
+    value: ${{ steps.compare.outputs.indeterminate }}
+  verdict:
+    description: 'One of report, passed or failed.'
+    value: ${{ steps.compare.outputs.verdict }}
+runs:
+  using: composite
+  steps:
+    - name: Compare route output
+      id: compare
+      shell: bash
+      env:
+        RI_BASE: ${{ inputs.base || github.event.pull_request.base.sha || 'origin/main' }}
+        RI_DIRECTORY: ${{ inputs.working-directory }}
+        RI_EXPECT: ${{ inputs.expect }}
+        RI_BUILD: ${{ inputs.build }}
+        RI_OUTPUT: ${{ inputs.output }}
+        RI_INSTALL: ${{ inputs.install }}
+        RI_STYLES: ${{ inputs.styles }}
+        RI_FAIL: ${{ inputs.fail-on-unexpected }}
+      run: bash "$GITHUB_ACTION_PATH/action/run.sh"

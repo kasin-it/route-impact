@@ -1,3 +1,5 @@
+import type { StylesResult } from './styles/index.ts';
+
 /**
  * How an asset relates to a route.
  *
@@ -18,6 +20,8 @@ export interface RouteAsset {
   role: AssetRole;
   /** Layout or segment the asset belongs to, when the framework has segments (e.g. `app/shop/layout`). */
   segment?: string;
+  /** For prerendered output of a dynamic route: the concrete address it was rendered for (`/blog/hello`). */
+  page?: string;
 }
 
 export interface RouteInfo {
@@ -86,6 +90,10 @@ export interface AssetChange {
   global: boolean;
   /** Source modules whose code changed inside this asset, when it could be worked out. */
   sources?: string[];
+  /** For prerendered output of a dynamic route: the concrete address (`/blog/hello`). */
+  page?: string;
+  /** For a stylesheet: the rules that changed, when they could be told apart. */
+  rules?: string[];
   /** For opaque bundles: whether the change could be tied to this route. */
   attribution?: 'direct' | 'region' | 'unknown';
 }
@@ -96,6 +104,10 @@ export interface RouteDiff {
   /** Human-readable reasons, most specific first. */
   reasons: string[];
   changes: AssetChange[];
+  /** For a dynamic route: the prerendered addresses whose output changed (`/blog/hello`). */
+  pages?: string[];
+  /** With the computed-styles check: whether the route's pages render with the same styles. */
+  styles?: 'same' | 'different' | 'unknown';
   /** Framework's own per-route hash agreed / disagreed with our verdict (Next.js Turbopack only). */
   frameworkCheck?: 'agrees' | 'disagrees';
 }
@@ -117,4 +129,6 @@ export interface DiffResult {
     unchanged: number;
   };
   notes: string[];
+  /** The computed-styles check, when it was asked for (`--styles`). */
+  styles?: StylesResult;
 }

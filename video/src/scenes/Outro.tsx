@@ -1,10 +1,10 @@
 import React from 'react';
-import {AbsoluteFill, useCurrentFrame} from 'remotion';
-import {Backdrop} from '../components/Backdrop';
-import {FileRow, PrCard} from '../components/PrCard';
-import {Wordmark} from '../components/Wordmark';
-import {ease, pop, rise} from '../motion';
-import {c, mono, sans, display} from '../theme';
+import { AbsoluteFill, useCurrentFrame } from 'remotion';
+import { Backdrop } from '../components/Backdrop';
+import { FileRow, PrCard } from '../components/PrCard';
+import { Wordmark } from '../components/Wordmark';
+import { ease, pop, rise } from '../motion';
+import { c, mono, sans, display } from '../theme';
 
 const LEAVE = 78;
 
@@ -18,11 +18,16 @@ export const Outro: React.FC = () => {
   const cta = rise(frame, LEAVE + 58, 24);
   return (
     <Backdrop>
-      <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center'}}>
-        <div style={{transform: `translateY(${(1 - enter) * 140 - leave * 1100}px) rotate(${-1.2 - leave * 5}deg) scale(0.92)`, opacity: enter}}>
+      <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center' }}>
+        <div
+          style={{
+            transform: `translateY(${(1 - enter) * 140 - leave * 1100}px) rotate(${-1.2 - leave * 5}deg) scale(0.92)`,
+            opacity: enter,
+          }}
+        >
           <PrCard
             claim="Only touches /checkout."
-            aside={<span style={{fontFamily: sans, fontSize: 38, color: '#6d6a5f'}}>This time it is true.</span>}
+            aside={<span style={{ fontFamily: sans, fontSize: 38, color: '#6d6a5f' }}>This time it is true.</span>}
             files={<FileRow path="app/routes/checkout.jsx" plus={1} minus={1} />}
             footer={
               <div
@@ -42,7 +47,7 @@ export const Outro: React.FC = () => {
                   opacity: Math.min(1, check * 1.5),
                 }}
               >
-                <span style={{fontWeight: 700, fontSize: 40}}>✔</span>
+                <span style={{ fontWeight: 700, fontSize: 40 }}>✔</span>
                 <span>
                   <b>route-impact</b> verified: only /checkout changed
                 </span>
@@ -51,9 +56,19 @@ export const Outro: React.FC = () => {
           />
         </div>
 
-        <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center', gap: 30}}>
+        <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', gap: 30 }}>
           {frame >= LEAVE + 10 ? <Wordmark size={170} delay={LEAVE + 12} /> : null}
-          <div style={{fontFamily: display, fontWeight: 700, letterSpacing: -2.2, fontSize: 70, color: c.paper, opacity: line, transform: `translateY(${(1 - line) * 24}px)`}}>
+          <div
+            style={{
+              fontFamily: display,
+              fontWeight: 700,
+              letterSpacing: -2.2,
+              fontSize: 70,
+              color: c.paper,
+              opacity: line,
+              transform: `translateY(${(1 - line) * 24}px)`,
+            }}
+          >
             Ship what you meant to ship.
           </div>
           <div
@@ -73,9 +88,9 @@ export const Outro: React.FC = () => {
               transform: `translateY(${(1 - cta) * 24}px)`,
             }}
           >
-            <span style={{color: c.ok}}>❯</span>
+            <span style={{ color: c.ok }}>❯</span>
             <span>cd examples/nextjs && npm run demo</span>
-            <span style={{fontFamily: sans, fontSize: 28, color: c.muted}}>try it on a real app</span>
+            <span style={{ fontFamily: sans, fontSize: 28, color: c.muted }}>try it on a real app</span>
           </div>
         </AbsoluteFill>
       </AbsoluteFill>

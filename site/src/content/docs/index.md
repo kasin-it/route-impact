@@ -2,14 +2,14 @@
 title: route-impact documentation
 description: route-impact compares two production builds of a web app and reports which routes changed and why. Start here for setup, commands and integrations.
 order: 0
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 route-impact compares two production builds of a web app and reports which routes (pages) changed, and why. Its main use is to check a pull request: if a change was meant to touch only `/checkout`, `route-impact verify --expect /checkout` fails when any other route's build output changed.
 
 ## What it does
 
-- Reads the build output of a supported framework. It never runs the app and needs no changes to the app's code.
+- Reads the build output of a supported framework. The default comparison reads files without running the app.
 - Compares an old build with a new build, route by route.
 - Reports each route as `changed`, `unchanged`, `indeterminate`, `added` or `removed`, with the file that caused it.
 - Exits with code `1` when a route outside the expected set changed, so CI can block the merge.
@@ -44,6 +44,8 @@ Output when the change stayed on `/checkout`:
 | [CI](/docs/ci) | Check every pull request in GitHub Actions |
 | [Frameworks](/docs/frameworks) | See which frameworks and versions are supported |
 | [How it works](/docs/how-it-works) | Understand how changes are detected and what each status means |
+| [Computed styles](/docs/computed-styles) | Compare rendered pages in a browser |
+| [Playwright](/docs/playwright) | Preview and run Playwright tests by route |
 | [e2e integration](/docs/e2e) | Run only the end-to-end tests that visit changed routes |
 | [SDK](/docs/sdk) | Call route-impact from JavaScript or read its JSON output |
 | [Troubleshooting](/docs/troubleshooting) | Fix noisy diffs, and see the limits |

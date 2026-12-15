@@ -2,8 +2,10 @@
 title: Checkpoints
 description: How route-impact stores saved builds in the git-ignored .route-impact folder, and how to save, list, compare and remove checkpoints.
 order: 3
-updated: 2026-12-14
+updated: 2026-12-15
 ---
+
+For a fresh comparison without a checkpoint, use [`route-impact diff --base main`](/docs/commands#three-ways-to-name-the-builds). This leaves saved checkpoints intact.
 
 A checkpoint is a saved copy of the build output at one moment. `diff` and `verify` compare the current build with a checkpoint.
 
@@ -19,6 +21,7 @@ A checkpoint is a saved copy of the build output at one moment. `diff` and `veri
     base/
       build/               a copy of the build output
       meta.json            when it was saved, from which commit, how many routes
+      styles.json.gz       computed styles of sampled pages, if saved with --styles
   diff.json                the last comparison made in project mode
   test-views.json          the e2e test map, if you use the e2e integration
 ```

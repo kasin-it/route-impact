@@ -16,7 +16,10 @@ export function isHashy(s: string): boolean {
 
 /** Splits `name.js.map` style compound extensions off a basename. */
 function splitExt(base: string): [string, string] {
-  const m = /^(.*?)((?:\.(?:m?js|cjs|css|html?|json|rsc|map|txt|wasm|woff2?|ttf|otf|eot|png|jpe?g|gif|webp|avif|svg|ico|mp4|webm|_))+)$/i.exec(base);
+  const m =
+    /^(.*?)((?:\.(?:m?js|cjs|css|html?|json|rsc|map|txt|wasm|woff2?|ttf|otf|eot|png|jpe?g|gif|webp|avif|svg|ico|mp4|webm|_))+)$/i.exec(
+      base,
+    );
   if (m && m[1]) return [m[1], m[2]!];
   return [base, ''];
 }

@@ -1,9 +1,9 @@
 import React from 'react';
-import {AbsoluteFill, useCurrentFrame} from 'remotion';
-import {Backdrop} from '../components/Backdrop';
-import {FileRow, PrCard} from '../components/PrCard';
-import {ease, rise, shake, slam, typed} from '../motion';
-import {c, sans} from '../theme';
+import { AbsoluteFill, useCurrentFrame } from 'remotion';
+import { Backdrop } from '../components/Backdrop';
+import { FileRow, PrCard } from '../components/PrCard';
+import { ease, rise, shake, slam, typed } from '../motion';
+import { c, sans } from '../theme';
 
 const CLAIM = 'Only touches /checkout.';
 const STAMP_AT = 98;
@@ -19,7 +19,7 @@ export const Hook: React.FC = () => {
   const stamp = slam(frame, STAMP_AT);
   return (
     <Backdrop glow={c.changed}>
-      <AbsoluteFill style={{alignItems: 'center', justifyContent: 'center'}}>
+      <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center' }}>
         <div
           style={{
             transform: `translate(${shake(frame, STAMP_AT + 2, 9)}px, ${(1 - enter) * 160 + shake(frame, STAMP_AT + 2, 6)}px) rotate(${-1.6 + (1 - enter) * 3}deg)`,
@@ -30,12 +30,21 @@ export const Hook: React.FC = () => {
             claim={claim}
             showCursor={typing || (frame > 16 && frame < 66 && Math.floor(frame / 8) % 2 === 0)}
             aside={
-              <span style={{fontFamily: sans, fontSize: 38, color: '#6d6a5f', opacity: trust, display: 'inline-block', transform: `translateX(${(1 - trust) * -14}px)`}}>
+              <span
+                style={{
+                  fontFamily: sans,
+                  fontSize: 38,
+                  color: '#6d6a5f',
+                  opacity: trust,
+                  display: 'inline-block',
+                  transform: `translateX(${(1 - trust) * -14}px)`,
+                }}
+              >
                 Tiny change. Trust me.
               </span>
             }
             files={
-              <div style={{opacity: files}}>
+              <div style={{ opacity: files }}>
                 <FileRow path="app/routes/checkout.jsx" plus={1} minus={1} />
                 <FileRow path="app/components/Price.jsx" plus={1} minus={1} />
               </div>

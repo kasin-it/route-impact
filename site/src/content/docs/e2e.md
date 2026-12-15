@@ -1,9 +1,11 @@
 ---
 title: e2e integration
 description: Use route-impact with e2e agent tests to run only the tests that visit changed routes, with the selection rules and the commands to run.
-order: 7
-updated: 2026-12-14
+order: 8
+updated: 2026-12-15
 ---
+
+For Playwright Test, see the [Playwright integration](/docs/playwright).
 
 [e2e](https://github.com/e2e-inc/e2e) runs agent-driven end-to-end tests. route-impact records which routes each test visits, and on a pull request it skips the tests whose routes did not change.
 
@@ -60,6 +62,8 @@ route-impact e2e run -- --strict-cache
 ```
 
 Both read `.route-impact/diff.json` and `.route-impact/test-views.json` by default. Pass `--diff <file>` and `--map <file>` to use other files. Arguments after `--` are passed to `e2e run`.
+
+With `e2e` installed, both commands discover the current tests before selection. This includes specs added after the recorded run. For an offline preview use `e2e list --reporter json > tests.json` and `route-impact e2e select --list tests.json`. Without an installed runner or a list, the preview covers only the saved map.
 
 ## Selection rules
 

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { BuildModel } from '../types.ts';
 import { angularAdapter } from './angular.ts';
+import { attachReferenced } from './common.ts';
 import { nextAdapter } from './next.ts';
 import { nuxtAdapter } from './nuxt.ts';
 import { reactRouterAdapter } from './react-router.ts';
@@ -17,7 +18,15 @@ export interface Adapter {
 }
 
 /** Most specific first: generic static HTML must come last. */
-export const adapters: Adapter[] = [nextAdapter, sveltekitAdapter, nuxtAdapter, reactRouterAdapter, angularAdapter, astroAdapter, staticHtmlAdapter];
+export const adapters: Adapter[] = [
+  nextAdapter,
+  sveltekitAdapter,
+  nuxtAdapter,
+  reactRouterAdapter,
+  angularAdapter,
+  astroAdapter,
+  staticHtmlAdapter,
+];
 
 export function findAdapter(name: string): Adapter {
   const adapter = adapters.find((a) => a.name === name);
@@ -41,8 +50,12 @@ export function loadBuild(dir: string, framework?: string): BuildModel {
   if (!fs.existsSync(abs) || !fs.statSync(abs).isDirectory()) throw new Error(`not a directory: ${dir}`);
   const adapter = framework ? findAdapter(framework) : detectAdapter(abs);
   if (!adapter) {
-    throw new Error(`could not recognize the build in ${dir}; pass --framework (${adapters.map((a) => a.name).join(', ')})`);
+    throw new Error(
+      `could not recognize the build in ${dir}; pass --framework (${adapters.map((a) => a.name).join(', ')})`,
+    );
   }
   if (framework && !adapter.detect(abs)) throw new Error(`${dir} does not look like a ${framework} build`);
-  return adapter.load(abs);
+  const model = adapter.load(abs);
+  attachReferenced(model);
+  return model;
 }

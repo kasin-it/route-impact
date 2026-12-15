@@ -1,13 +1,21 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadBuild } from '../adapters/index.ts';
+import { ensureState, statePath } from '../project.ts';
 import type { DiffResult } from '../types.ts';
 import { buildTestViewMap, type TestViewMap } from './map.ts';
 import { selectTests } from './select.ts';
 import type { E2EReport, FinishedRunLike, ReporterLike, TestFilter } from './types.ts';
 
 export * from './types.ts';
-export { buildTestViewMap, matchRoute, urlPath, type TestViewMap, type TestViews, type BuildMapOptions } from './map.ts';
+export {
+  buildTestViewMap,
+  matchRoute,
+  urlPath,
+  type TestViewMap,
+  type TestViews,
+  type BuildMapOptions,
+} from './map.ts';
 export { selectTests, selectionArgs, type Selection, type SelectOptions, type SelectCandidate } from './select.ts';
 
 function readJson<T>(file: string): T | undefined {
@@ -51,11 +59,18 @@ export function routeImpactFilter(options: RouteImpactFilterOptions): TestFilter
       const diff = readJson<DiffResult>(path.resolve(root, options.diff));
       const map = readJson<TestViewMap>(path.resolve(root, options.map));
       // `changes.files` are relative to the git root; test files are relative to the project root.
-      const toProject = (f: string) => path.relative(root, path.join(context.changes.root, f)).split(path.sep).join('/');
+      const toProject = (f: string) =>
+        path.relative(root, path.join(context.changes.root, f)).split(path.sep).join('/');
       const sel = selectTests({
         diff,
         map,
-        candidates: tests.map((t) => ({ id: t.id, file: t.file, tags: t.tags, setupFile: t.setupFile, setupFiles: t.setupFiles })),
+        candidates: tests.map((t) => ({
+          id: t.id,
+          file: t.file,
+          tags: t.tags,
+          setupFile: t.setupFile,
+          setupFiles: t.setupFiles,
+        })),
         changedFiles: context.changes.files.map(toProject),
         projectRoot: root,
         configFile: context.configFile ? toProject(context.configFile) : undefined,
@@ -63,7 +78,9 @@ export function routeImpactFilter(options: RouteImpactFilterOptions): TestFilter
         runAllOn: options.runAllOn,
       });
       for (const r of sel.rerecord) {
-        context.log(`route-impact: ${r.file}${r.line ? `:${r.line}` : ''} has replay recordings on changed views; re-record them locally (npx e2e run ${r.file}${r.line ? `:${r.line}` : ''}) before running with --strict-cache`);
+        context.log(
+          `route-impact: ${r.file}${r.line ? `:${r.line}` : ''} has replay recordings on changed views; re-record them locally (npx e2e run ${r.file}${r.line ? `:${r.line}` : ''}) before running with --strict-cache`,
+        );
       }
       return { exclude: sel.exclude, relevance: sel.relevance, note: sel.note };
     },
@@ -91,13 +108,25 @@ export function routeIndexReporter(options: RouteIndexReporterOptions): Reporter
       const root = run.projectRoot;
       const routes = loadBuild(path.resolve(root, options.build)).routes.map((r) => r.route);
       const cacheDir = path.resolve(root, options.cacheDir ?? '.e2e/cache');
-      const map = buildTestViewMap({ report: run.report as E2EReport, routes, projectRoot: root, cacheDir, basePath: options.basePath });
+      const map = buildTestViewMap({
+        report: run.report as E2EReport,
+        routes,
+        projectRoot: root,
+        cacheDir,
+        basePath: options.basePath,
+      });
       const out = path.resolve(root, options.out ?? '.route-impact/test-views.json');
+      if (out.startsWith(statePath(root) + path.sep)) ensureState(root);
       fs.mkdirSync(path.dirname(out), { recursive: true });
       fs.writeFileSync(out, JSON.stringify(map, null, 2) + '\n');
       const tests = Object.values(map.tests);
       const unmapped = tests.filter((t) => t.views.length === 0 || !t.complete).length;
-      return [{ label: 'route-impact', text: `${tests.length} tests indexed to ${map.routes.length} routes (${unmapped} without a complete mapping) → ${path.relative(root, out)}` }];
+      return [
+        {
+          label: 'route-impact',
+          text: `${tests.length} tests indexed to ${map.routes.length} routes (${unmapped} without a complete mapping) → ${path.relative(root, out)}`,
+        },
+      ];
     },
   };
 }

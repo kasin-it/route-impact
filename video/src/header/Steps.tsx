@@ -1,16 +1,16 @@
 import React from 'react';
-import {interpolateColors, useCurrentFrame} from 'remotion';
-import {ease} from '../motion';
-import {c, display, mono, sans} from '../theme';
-import {SESSION} from './script';
+import { interpolateColors, useCurrentFrame } from 'remotion';
+import { ease } from '../motion';
+import { c, display, mono, sans } from '../theme';
+import { SESSION } from './script';
 
 // What the viewer does, in order. Each step starts at a mark in the script.
-const STEPS: {from: string; title: string; detail: string}[] = [
-  {from: 'diff', title: 'Open a pull request', detail: 'It should only change /checkout.'},
-  {from: 'build', title: 'Build your branch', detail: 'Keep a build of main next to it.'},
-  {from: 'verify', title: 'Compare the builds', detail: 'Name the pages you meant to change.'},
-  {from: 'fix', title: 'Fix it, build again', detail: 'Move the shared change to its own PR.'},
-  {from: 'again', title: 'Run the same check', detail: 'Same command, new build.'},
+const STEPS: { from: string; title: string; detail: string }[] = [
+  { from: 'diff', title: 'Open a pull request', detail: 'It should only change /checkout.' },
+  { from: 'build', title: 'Build your branch', detail: 'Keep a build of main next to it.' },
+  { from: 'verify', title: 'Compare the builds', detail: 'Name the pages you meant to change.' },
+  { from: 'fix', title: 'Fix it, build again', detail: 'Move the shared change to its own PR.' },
+  { from: 'again', title: 'Run the same check', detail: 'Same command, new build.' },
 ];
 
 const ROW = 90;
@@ -21,9 +21,11 @@ export const Sidebar: React.FC = () => {
   const frame = useCurrentFrame();
   const starts = STEPS.map((s) => SESSION.marks[s.from] ?? 0);
   return (
-    <div style={{width: 400}}>
-      <div style={{fontFamily: mono, fontWeight: 700, fontSize: 30, letterSpacing: -1, color: c.paper, marginBottom: 44}}>
-        route<span style={{color: c.ok}}>-</span>impact
+    <div style={{ width: 400 }}>
+      <div
+        style={{ fontFamily: mono, fontWeight: 700, fontSize: 30, letterSpacing: -1, color: c.paper, marginBottom: 44 }}
+      >
+        route<span style={{ color: c.ok }}>-</span>impact
       </div>
       {STEPS.map((step, i) => {
         const start = starts[i]!;
@@ -35,9 +37,19 @@ export const Sidebar: React.FC = () => {
         const last = i === STEPS.length - 1;
         const ring = interpolateColors(on, [0, 1], [c.line, c.ok]);
         return (
-          <div key={step.from} style={{position: 'relative', height: ROW + (OPEN - ROW) * open, paddingLeft: 66}}>
+          <div key={step.from} style={{ position: 'relative', height: ROW + (OPEN - ROW) * open, paddingLeft: 66 }}>
             {!last ? (
-              <span style={{position: 'absolute', left: 21, top: 46, bottom: -2, width: 3, borderRadius: 3, background: interpolateColors(done, [0, 1], [c.line, c.ok])}} />
+              <span
+                style={{
+                  position: 'absolute',
+                  left: 21,
+                  top: 46,
+                  bottom: -2,
+                  width: 3,
+                  borderRadius: 3,
+                  background: interpolateColors(done, [0, 1], [c.line, c.ok]),
+                }}
+              />
             ) : null}
             <span
               style={{
@@ -74,7 +86,19 @@ export const Sidebar: React.FC = () => {
             >
               {step.title}
             </div>
-            <div style={{fontFamily: sans, fontSize: 25, lineHeight: 1.3, color: c.muted, marginTop: 4, opacity: open, transform: `translateY(${(1 - open) * -8}px)`}}>{step.detail}</div>
+            <div
+              style={{
+                fontFamily: sans,
+                fontSize: 25,
+                lineHeight: 1.3,
+                color: c.muted,
+                marginTop: 4,
+                opacity: open,
+                transform: `translateY(${(1 - open) * -8}px)`,
+              }}
+            >
+              {step.detail}
+            </div>
           </div>
         );
       })}
@@ -82,13 +106,17 @@ export const Sidebar: React.FC = () => {
   );
 };
 
-type Part = string | {code: string; tone?: 'ok' | 'bad'};
+type Part = string | { code: string; tone?: 'ok' | 'bad' };
 
 // While the terminal is full screen the sidebar is away, so the result gets one line of its own.
-const RESULTS: {from: string; until: string | null; parts: Part[]}[] = [
-  {from: 'result', until: 'fail', parts: ['It lists every page whose output changed, and why.']},
-  {from: 'fail', until: 'fix', parts: [{code: '/shop', tone: 'bad'}, ' changed too. It shares the Price component.']},
-  {from: 'pass', until: null, parts: ['Only ', {code: '/checkout', tone: 'ok'}, ' changed. Safe to merge.']},
+const RESULTS: { from: string; until: string | null; parts: Part[] }[] = [
+  { from: 'result', until: 'fail', parts: ['It lists every page whose output changed, and why.'] },
+  {
+    from: 'fail',
+    until: 'fix',
+    parts: [{ code: '/shop', tone: 'bad' }, ' changed too. It shares the Price component.'],
+  },
+  { from: 'pass', until: null, parts: ['Only ', { code: '/checkout', tone: 'ok' }, ' changed. Safe to merge.'] },
 ];
 
 /** One line under the full-screen output saying what the result means. */

@@ -1,12 +1,12 @@
-import {loadFont as loadDisplay} from '@remotion/google-fonts/BricolageGrotesque';
-import {loadFont as loadSans} from '@remotion/google-fonts/Geist';
-import {loadFont as loadMono} from '@remotion/google-fonts/JetBrainsMono';
+import { loadFont as loadDisplay } from '@remotion/google-fonts/BricolageGrotesque';
+import { loadFont as loadSans } from '@remotion/google-fonts/Geist';
+import { loadFont as loadMono } from '@remotion/google-fonts/JetBrainsMono';
 
 // Two voices: what people say about a change is set in the display face
 // (Bricolage Grotesque), on paper; what the build says is set in mono on ink.
-export const display = loadDisplay('normal', {weights: ['500', '700'], subsets: ['latin']}).fontFamily;
-export const mono = loadMono('normal', {weights: ['400', '500', '700'], subsets: ['latin']}).fontFamily;
-export const sans = loadSans('normal', {weights: ['400', '500', '600', '700'], subsets: ['latin']}).fontFamily;
+export const display = loadDisplay('normal', { weights: ['500', '700'], subsets: ['latin'] }).fontFamily;
+export const mono = loadMono('normal', { weights: ['400', '500', '700'], subsets: ['latin'] }).fontFamily;
+export const sans = loadSans('normal', { weights: ['400', '500', '600', '700'], subsets: ['latin'] }).fontFamily;
 
 export const c = {
   ink: '#0A0D0C',

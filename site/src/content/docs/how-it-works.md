@@ -54,7 +54,37 @@ client chunk changed: client/assets/Price-[hash].js — also used by /shop
 - `modules: app/components/Price.jsx` appears when the changed source module inside a bundle could be found, from module markers or source maps.
 - For HTML files the report says which part changed: markup, an inline style, an inline script, or script and stylesheet tags.
 
+## Shared stylesheets
+
+Tailwind and UnoCSS put every class of the app into one stylesheet that all routes load. Add one new class to one component and that file changes for every route.
+
+route-impact therefore compares a changed stylesheet rule by rule:
+
+1. It finds the rules that were added, removed or edited.
+2. It takes the class and attribute names from their selectors. `.lg\:p-6` needs the name `lg:p-6`.
+3. A route counts as changed only if its own files (scripts, markup, prerendered pages) mention those names.
+
+The report then names the rules:
+
+```text
+stylesheet changed: assets/app-[hash].css — rules: .place-items-center — also used by /shop
+```
+
+A note lists how many routes were left out. The rule-by-rule comparison gives up, and every route counts, when:
+
+- a changed rule has no class or attribute in its selector, such as `h1`, `body` or `:root`
+- an `@font-face` or `@import` changed, or rules changed their order
+- a changed custom property or `@keyframes` is read by a rule like that
+
+Two things it cannot see. A class name that code puts together at run time (`'p-' + size`) is not found in the files. Neither is a class that only arrives with data, such as HTML from a CMS.
+
+There is one safeguard for that: when no route's files mention the changed rules at all, the change counts for every route that loads the stylesheet. It does not help when some routes mention a class in their code and others only receive it with data. If your app does that, pass `--strict-css`: then every route that loads a changed stylesheet counts.
+
+Styles inlined into the HTML of each page are not compared this way.
+
 ## Files that belong to no route
+
+A file that no manifest lists but a route's code mentions by name is still tied to that route. Examples are a stylesheet imported as a URL, a font a stylesheet points at, or a chunk loaded on demand.
 
 Some changed files are not loaded by any route, such as middleware or a server entry. They are listed separately as "changed files that belong to no route". They are warnings by default. `verify --fail-on-unattributed` makes them fail the check.
 

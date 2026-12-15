@@ -1,0 +1,4 @@
+interface:
+  display_name: "Route Impact"
+  short_description: "Verify which routes a web app change affects"
+  default_prompt: "Use $route-impact to verify that this change only affects the intended routes."

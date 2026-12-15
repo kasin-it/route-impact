@@ -15,12 +15,17 @@ const origin = `http://localhost:${port}`;
 const minScore = process.env.MIN_SCORE ?? '100';
 const bin = (name) => path.join(root, 'node_modules', '.bin', name);
 
-const run = (command, args, env = {}) => spawnSync(command, args, { cwd: root, stdio: 'inherit', env: { ...process.env, ...env } }).status ?? 1;
+const run = (command, args, env = {}) =>
+  spawnSync(command, args, { cwd: root, stdio: 'inherit', env: { ...process.env, ...env } }).status ?? 1;
 
 // Links in llms.txt and the sitemaps are absolute, so build for the address we serve on.
 if (run(bin('astro'), ['build'], { SITE_URL: origin }) !== 0) process.exit(1);
 
-const server = spawn(process.execPath, [path.join(root, 'scripts', 'serve.mjs')], { cwd: root, env: { ...process.env, PORT: String(port) }, stdio: 'ignore' });
+const server = spawn(process.execPath, [path.join(root, 'scripts', 'serve.mjs')], {
+  cwd: root,
+  env: { ...process.env, PORT: String(port) },
+  stdio: 'ignore',
+});
 let failed = false;
 try {
   for (let i = 0; ; i++) {
@@ -37,7 +42,11 @@ try {
 
   const problems = await checkEveryPage();
   for (const problem of problems) console.log(`  ✗ ${problem}`);
-  console.log(problems.length ? `\n  ${problems.length} problem(s) in the per-page check` : '  ✓ every page: Markdown version, negotiation, agent detection, frontmatter, links');
+  console.log(
+    problems.length
+      ? `\n  ${problems.length} problem(s) in the per-page check`
+      : '  ✓ every page: Markdown version, negotiation, agent detection, frontmatter, links',
+  );
   if (problems.length) failed = true;
 } finally {
   server.kill();
@@ -66,14 +75,20 @@ async function checkEveryPage() {
     if (!direct.res.ok) problems.push(`${mdPath}: status ${direct.res.status}`);
     if (negotiated.body !== direct.body) problems.push(`${pathname}: Accept: text/markdown does not return ${mdPath}`);
     if (agent.body !== direct.body) problems.push(`${pathname}: an AI agent user-agent does not get Markdown`);
-    if (!negotiated.res.headers.get('vary')?.toLowerCase().includes('accept')) problems.push(`${pathname}: Markdown response lacks Vary: Accept`);
-    if (!negotiated.res.headers.get('link')?.includes('rel="canonical"')) problems.push(`${pathname}: Markdown response lacks a canonical Link header`);
+    if (!negotiated.res.headers.get('vary')?.toLowerCase().includes('accept'))
+      problems.push(`${pathname}: Markdown response lacks Vary: Accept`);
+    if (!negotiated.res.headers.get('link')?.includes('rel="canonical"'))
+      problems.push(`${pathname}: Markdown response lacks a canonical Link header`);
     const front = direct.body.slice(0, direct.body.indexOf('---', 3));
-    for (const key of ['title:', 'description:', 'canonical_url:', 'last_updated:']) if (!front.includes(key)) problems.push(`${mdPath}: frontmatter lacks ${key}`);
-    if ((direct.body.match(/^(`{3,}|~{3,})/gm) ?? []).length % 2) problems.push(`${mdPath}: a code fence is not closed`);
+    for (const key of ['title:', 'description:', 'canonical_url:', 'last_updated:'])
+      if (!front.includes(key)) problems.push(`${mdPath}: frontmatter lacks ${key}`);
+    if ((direct.body.match(/^(`{3,}|~{3,})/gm) ?? []).length % 2)
+      problems.push(`${mdPath}: a code fence is not closed`);
     if (direct.body.length > 100_000) problems.push(`${mdPath}: over 100,000 characters`);
-    for (const needle of ['rel="canonical"', `href="${mdPath}"`, 'application/ld+json']) if (!html.body.includes(needle)) problems.push(`${pathname}: HTML lacks ${needle}`);
-    if ((/<meta name="description" content="([^"]*)"/.exec(html.body)?.[1] ?? '').length < 50) problems.push(`${pathname}: meta description shorter than 50 characters`);
+    for (const needle of ['rel="canonical"', `href="${mdPath}"`, 'application/ld+json'])
+      if (!html.body.includes(needle)) problems.push(`${pathname}: HTML lacks ${needle}`);
+    if ((/<meta name="description" content="([^"]*)"/.exec(html.body)?.[1] ?? '').length < 50)
+      problems.push(`${pathname}: meta description shorter than 50 characters`);
     for (const m of direct.body.matchAll(/\]\((\/[^)#\s]*)/g)) {
       const res = await fetch(origin + m[1], { headers: { accept: 'text/html' } });
       if (!res.ok) problems.push(`${mdPath}: broken link ${m[1]} (${res.status})`);
@@ -91,7 +106,8 @@ async function checkEveryPage() {
   }
 
   const missing = await text(`${origin}/no-such-page`, { accept: 'text/markdown' });
-  if (missing.res.status !== 404 || !missing.body.includes('/llms.txt')) problems.push('a missing page does not return a Markdown 404 that points to /llms.txt');
+  if (missing.res.status !== 404 || !missing.body.includes('/llms.txt'))
+    problems.push('a missing page does not return a Markdown 404 that points to /llms.txt');
   const missingForPeople = await text(`${origin}/no-such-page`, { accept: 'text/html' });
   if (missingForPeople.res.status !== 404) problems.push('a missing page does not return 404 to browsers');
   return problems;

@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 120,
+  "singleQuote": true,
+  "ignorePatterns": [
+    "fixtures/builds/**",
+    "test/e2e-project/**",
+    "**/node_modules/**",
+    "**/dist/**",
+    "site/.astro/**",
+    "video/out/**",
+    ".work/**"
+  ]
+}

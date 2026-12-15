@@ -53,7 +53,11 @@ export function literalValue(node: AnyNode | null | undefined, env?: Map<string,
     case 'MemberExpression': {
       if (node.object.type === 'Super') return NOT_LITERAL;
       const obj = lv(node.object as AnyNode);
-      const key = node.computed ? lv(node.property as AnyNode) : node.property.type === 'Identifier' ? node.property.name : NOT_LITERAL;
+      const key = node.computed
+        ? lv(node.property as AnyNode)
+        : node.property.type === 'Identifier'
+          ? node.property.name
+          : NOT_LITERAL;
       if (obj && typeof obj === 'object' && (typeof key === 'string' || typeof key === 'number')) {
         return (obj as Record<string, unknown>)[key as string] ?? NOT_LITERAL;
       }
@@ -87,7 +91,8 @@ export function literalValue(node: AnyNode | null | undefined, env?: Map<string,
 
 export function propKey(key: AnyNode): string | undefined {
   if (key.type === 'Identifier') return key.name;
-  if (key.type === 'Literal' && (typeof key.value === 'string' || typeof key.value === 'number')) return String(key.value);
+  if (key.type === 'Literal' && (typeof key.value === 'string' || typeof key.value === 'number'))
+    return String(key.value);
   return undefined;
 }
 
@@ -103,7 +108,8 @@ export function walk(node: AnyNode, visit: (node: AnyNode, parent: AnyNode | und
       if (Array.isArray(value)) {
         for (let i = value.length - 1; i >= 0; i--) {
           const child = value[i];
-          if (child && typeof child === 'object' && typeof (child as AnyNode).type === 'string') stack.push([child as AnyNode, cur]);
+          if (child && typeof child === 'object' && typeof (child as AnyNode).type === 'string')
+            stack.push([child as AnyNode, cur]);
         }
       } else if (value && typeof value === 'object' && typeof (value as AnyNode).type === 'string') {
         stack.push([value as AnyNode, cur]);
@@ -169,7 +175,12 @@ export function importSpecifiers(src: string): { static: string[]; dynamic: stri
     return out;
   }
   for (const stmt of program.body) {
-    if ((stmt.type === 'ImportDeclaration' || stmt.type === 'ExportAllDeclaration' || stmt.type === 'ExportNamedDeclaration') && stmt.source) {
+    if (
+      (stmt.type === 'ImportDeclaration' ||
+        stmt.type === 'ExportAllDeclaration' ||
+        stmt.type === 'ExportNamedDeclaration') &&
+      stmt.source
+    ) {
       const v = stmt.source.value;
       if (typeof v === 'string') out.static.push(v);
     }
@@ -205,7 +216,10 @@ export function collectConsts(program: acorn.Program): Map<string, unknown> {
  * All `<anything>["key"] = value` assignments, evaluated with `env`. Used for
  * `globalThis.__RSC_MANIFEST["/checkout/page"] = {...}` and similar.
  */
-export function keyedAssignments(program: acorn.Program, env: Map<string, unknown>): Array<{ key: string; value: unknown }> {
+export function keyedAssignments(
+  program: acorn.Program,
+  env: Map<string, unknown>,
+): Array<{ key: string; value: unknown }> {
   const out: Array<{ key: string; value: unknown }> = [];
   walk(program, (node) => {
     if (node.type !== 'AssignmentExpression' || node.left.type !== 'MemberExpression' || !node.left.computed) return;

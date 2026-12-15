@@ -2,11 +2,17 @@ import { frameworks } from '../data/frameworks';
 import { absolute, frontmatter, lastUpdated, SITE_SUMMARY, type Doc } from './docs';
 
 export const LANDING_TITLE = 'route-impact: see which pages a pull request really changed';
-export const LANDING_DESCRIPTION = 'route-impact compares two production builds of a web app and lists every page whose output changed, and why.';
+export const LANDING_DESCRIPTION =
+  'route-impact compares two production builds of a web app and lists every page whose output changed, and why.';
 
 /** The home page as Markdown, for agents. It carries the same facts as the HTML page. */
 export function landingMarkdown(docs: Doc[], site: URL | undefined): string {
-  const head = frontmatter({ title: LANDING_TITLE, description: LANDING_DESCRIPTION, url: absolute('/', site), updated: lastUpdated(docs) });
+  const head = frontmatter({
+    title: LANDING_TITLE,
+    description: LANDING_DESCRIPTION,
+    url: absolute('/', site),
+    updated: lastUpdated(docs),
+  });
   const strip = (html: string) => html.replace(/<[^>]+>/g, '');
   return `${head}
 

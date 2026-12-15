@@ -1,9 +1,9 @@
 import React from 'react';
-import {AbsoluteFill, interpolateColors, random, useCurrentFrame} from 'remotion';
-import {Backdrop} from '../components/Backdrop';
-import {Kicker, Reveal} from '../components/Caption';
-import {ease, pop, rise} from '../motion';
-import {c, mono, sans} from '../theme';
+import { AbsoluteFill, interpolateColors, random, useCurrentFrame } from 'remotion';
+import { Backdrop } from '../components/Backdrop';
+import { Kicker, Reveal } from '../components/Caption';
+import { ease, pop, rise } from '../motion';
+import { c, mono, sans } from '../theme';
 
 // [name, base hash, head hash, extension, content really changed?]
 const FILES: [string, string, string, string, boolean][] = [
@@ -21,22 +21,24 @@ const DROP = 112;
 const MAP = 150;
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghkmnpqrstuvwxyz0123456789';
 
-const Hash: React.FC<{value: string; seed: string; differs: boolean}> = ({value, seed, differs}) => {
+const Hash: React.FC<{ value: string; seed: string; differs: boolean }> = ({ value, seed, differs }) => {
   const frame = useCurrentFrame();
   const t = ease(frame, STRIP, STRIP + 26, 0, 1, true);
-  if (t >= 1) return <span style={{color: c.dim}}>[hash]</span>;
-  if (t <= 0) return <span style={{color: differs ? c.changed : c.muted}}>{value}</span>;
+  if (t >= 1) return <span style={{ color: c.dim }}>[hash]</span>;
+  if (t <= 0) return <span style={{ color: differs ? c.changed : c.muted }}>{value}</span>;
   const scrambled = value
     .split('')
-    .map((ch, i) => (i / value.length < t ? ALPHABET[Math.floor(random(`${seed}${i}${Math.floor(frame / 2)}`) * ALPHABET.length)] : ch))
+    .map((ch, i) =>
+      i / value.length < t ? ALPHABET[Math.floor(random(`${seed}${i}${Math.floor(frame / 2)}`) * ALPHABET.length)] : ch,
+    )
     .join('');
-  return <span style={{color: c.changed}}>{scrambled}</span>;
+  return <span style={{ color: c.changed }}>{scrambled}</span>;
 };
 
 const steps = [
-  {at: STRIP - 6, label: 'Strip the hashes'},
-  {at: DROP - 6, label: 'Drop what is identical'},
-  {at: MAP - 6, label: 'Map what is left to pages'},
+  { at: STRIP - 6, label: 'Strip the hashes' },
+  { at: DROP - 6, label: 'Drop what is identical' },
+  { at: MAP - 6, label: 'Map what is left to pages' },
 ];
 
 /** How it works, on six files: hashes are noise, one chunk really changed, two pages load it. */
@@ -46,21 +48,33 @@ export const How: React.FC = () => {
   const wire = ease(frame, MAP, MAP + 22, 0, 1, true);
   const priceY = TOP + 4 * ROW_H + ROW_H / 2;
   const pills = [
-    {route: '/checkout', y: priceY - 110},
-    {route: '/shop', y: priceY + 60},
+    { route: '/checkout', y: priceY - 110 },
+    { route: '/shop', y: priceY + 60 },
   ];
   return (
     <Backdrop glow={c.changed}>
       <AbsoluteFill>
-        <div style={{position: 'absolute', top: 84, left: 150}}>
+        <div style={{ position: 'absolute', top: 84, left: 150 }}>
           <Kicker at={4}>How it works</Kicker>
-          <Reveal text="It reads what you ship. Not your source." at={10} style={{marginTop: 14, fontSize: 64}} />
+          <Reveal text="It reads what you ship. Not your source." at={10} style={{ marginTop: 14, fontSize: 64 }} />
         </div>
 
         {['base build', 'your branch'].map((label, col) => {
           const p = rise(frame, 22 + col * 5, 20);
           return (
-            <div key={label} style={{position: 'absolute', left: 150 + col * 640, top: TOP - 62, fontFamily: sans, fontWeight: 600, fontSize: 28, color: c.muted, opacity: p}}>
+            <div
+              key={label}
+              style={{
+                position: 'absolute',
+                left: 150 + col * 640,
+                top: TOP - 62,
+                fontFamily: sans,
+                fontWeight: 600,
+                fontSize: 28,
+                color: c.muted,
+                opacity: p,
+              }}
+            >
               {label}
             </div>
           );
@@ -72,7 +86,16 @@ export const How: React.FC = () => {
           const dim = changed ? 1 : 1 - 0.72 * settle;
           const glow = changed ? settle : 0;
           return (
-            <div key={name} style={{position: 'absolute', left: 150, top: TOP + i * ROW_H, opacity: p * dim, transform: `translateX(${(1 - p) * -30}px)`}}>
+            <div
+              key={name}
+              style={{
+                position: 'absolute',
+                left: 150,
+                top: TOP + i * ROW_H,
+                opacity: p * dim,
+                transform: `translateX(${(1 - p) * -30}px)`,
+              }}
+            >
               {[a, b].map((hash, col) => (
                 <div
                   key={col}
@@ -119,7 +142,7 @@ export const How: React.FC = () => {
           );
         })}
 
-        <svg width={1920} height={1080} style={{position: 'absolute', inset: 0}}>
+        <svg width={1920} height={1080} style={{ position: 'absolute', inset: 0 }}>
           {pills.map((pill) => (
             <path
               key={pill.route}
@@ -159,7 +182,7 @@ export const How: React.FC = () => {
           );
         })}
 
-        <div style={{position: 'absolute', left: 150, bottom: 96, display: 'flex', gap: 22}}>
+        <div style={{ position: 'absolute', left: 150, bottom: 96, display: 'flex', gap: 22 }}>
           {steps.map((s, i) => {
             const on = ease(frame, s.at, s.at + 12);
             return (

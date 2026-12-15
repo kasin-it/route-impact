@@ -9,6 +9,7 @@
 //       build/              a copy of the build output at that moment
 //       meta.json           when it was saved, from which commit, how many routes
 //     diff.json             the last comparison
+//     playwright.json       the Playwright test → pages map
 //     test-views.json       the e2e test → pages map
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -27,6 +28,16 @@ export interface ProjectConfig {
   framework?: string;
   /** The checkpoint that `diff` and `verify` compare against. */
   default: string;
+  /** Record computed styles with every checkpoint (`init --styles`). */
+  styles?: boolean;
+  /** Command that starts the built app, for the computed-styles check. `{port}` is replaced by a free port. */
+  serve?: string;
+  /** Address the started app answers at. */
+  url?: string;
+  /** Addresses to open for dynamic routes: `{ "/blog/[slug]": ["/blog/hello"] }`. */
+  pages?: Record<string, string[]>;
+  /** Path of the Chrome, Chromium or Edge to use. */
+  browser?: string;
 }
 
 export interface CheckpointMeta {
@@ -44,6 +55,8 @@ export interface CheckpointMeta {
 
 export const statePath = (root: string, ...parts: string[]) => path.join(root, STATE_DIR, ...parts);
 export const checkpointBuildDir = (root: string, name: string) => statePath(root, 'checkpoints', name, 'build');
+export const checkpointStylesFile = (root: string, name: string) =>
+  statePath(root, 'checkpoints', name, 'styles.json.gz');
 
 /** The nearest folder at or above `cwd` that has been set up with `init`. */
 export function findProjectRoot(cwd: string): string | undefined {
@@ -65,14 +78,28 @@ export function readConfig(root: string): ProjectConfig {
     throw new Error(`cannot read ${file}: ${(e as Error).message}`);
   }
   if (!raw.output) throw new Error(`${file} has no "output" folder; run route-impact init again`);
-  return { build: raw.build, output: raw.output, framework: raw.framework, default: raw.default ?? DEFAULT_CHECKPOINT };
+  return {
+    build: raw.build,
+    output: raw.output,
+    framework: raw.framework,
+    default: raw.default ?? DEFAULT_CHECKPOINT,
+    ...(raw.styles ? { styles: true } : {}),
+    ...(raw.serve ? { serve: raw.serve } : {}),
+    ...(raw.url ? { url: raw.url } : {}),
+    ...(raw.pages ? { pages: raw.pages } : {}),
+    ...(raw.browser ? { browser: raw.browser } : {}),
+  };
 }
 
-export function writeConfig(root: string, config: ProjectConfig): void {
+export function ensureState(root: string): void {
   fs.mkdirSync(statePath(root), { recursive: true });
   // The folder ignores itself, so nothing in it is ever committed and the
   // project's own .gitignore stays untouched.
   fs.writeFileSync(statePath(root, '.gitignore'), '*\n');
+}
+
+export function writeConfig(root: string, config: ProjectConfig): void {
+  ensureState(root);
   fs.writeFileSync(statePath(root, 'config.json'), JSON.stringify(config, null, 2) + '\n');
 }
 
@@ -80,13 +107,21 @@ export function writeConfig(root: string, config: ProjectConfig): void {
 export function detectBuildCommand(root: string): string | undefined {
   let scripts: Record<string, string> | undefined;
   try {
-    scripts = (JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')) as { scripts?: Record<string, string> }).scripts;
+    scripts = (
+      JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')) as { scripts?: Record<string, string> }
+    ).scripts;
   } catch {
     return undefined;
   }
   if (!scripts?.['build']) return undefined;
   const has = (file: string) => fs.existsSync(path.join(root, file));
-  const pm = has('pnpm-lock.yaml') ? 'pnpm' : has('yarn.lock') ? 'yarn' : has('bun.lock') || has('bun.lockb') ? 'bun' : 'npm';
+  const pm = has('pnpm-lock.yaml')
+    ? 'pnpm'
+    : has('yarn.lock')
+      ? 'yarn'
+      : has('bun.lock') || has('bun.lockb')
+        ? 'bun'
+        : 'npm';
   return `${pm} run build`;
 }
 
@@ -94,7 +129,10 @@ export function detectBuildCommand(root: string): string | undefined {
 export function runBuild(root: string, command: string): void {
   process.stderr.write(`route-impact: building (${command})\n`);
   const res = spawnSync(command, { cwd: root, shell: true, stdio: ['ignore', 2, 2] });
-  if (res.status !== 0) throw new Error(`the build command failed (${command}); fix the build, or pass --no-build to use the output that is already there`);
+  if (res.status !== 0)
+    throw new Error(
+      `the build command failed (${command}); fix the build, or pass --no-build to use the output that is already there`,
+    );
 }
 
 // Where frameworks and static site builders put their output, most specific first.
@@ -133,11 +171,15 @@ function gitState(root: string): Pick<CheckpointMeta, 'commit' | 'branch' | 'dir
   if (!commit) return {};
   const branch = git(root, ['rev-parse', '--abbrev-ref', 'HEAD']);
   const status = git(root, ['status', '--porcelain']);
-  return { commit, branch: branch && branch !== 'HEAD' ? branch : undefined, dirty: status === undefined ? undefined : status.length > 0 };
+  return {
+    commit,
+    branch: branch && branch !== 'HEAD' ? branch : undefined,
+    dirty: status === undefined ? undefined : status.length > 0,
+  };
 }
 
 /** Copies a folder, leaving out the named top-level entries. Links are copied as links. */
-function copyTree(from: string, to: string, skipTopLevel: Set<string> = new Set()): void {
+export function copyTree(from: string, to: string, skipTopLevel: Set<string> = new Set()): void {
   fs.mkdirSync(to, { recursive: true });
   for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
     if (skipTopLevel.has(entry.name)) continue;
@@ -158,7 +200,15 @@ export function assertCheckpointName(name: string): void {
 /** Copies the current build output into `.route-impact/checkpoints/<name>`, replacing an older one. */
 export function saveCheckpoint(root: string, config: ProjectConfig, name: string): CheckpointMeta {
   assertCheckpointName(name);
-  const source = path.join(root, config.output);
+  const source = path.resolve(root, config.output);
+  const relative = path.relative(root, source);
+  if (
+    relative === '..' ||
+    relative.startsWith('..' + path.sep) ||
+    path.isAbsolute(relative) ||
+    relative.split(path.sep)[0] === STATE_DIR
+  )
+    throw new Error('choose a build folder inside the project, outside ' + STATE_DIR);
   if (!fs.existsSync(source)) throw new Error(`there is no build in ${config.output}; build the app first`);
   // Loading it first makes sure we never save something that is not a readable build.
   const model = loadBuild(source, config.framework);
@@ -167,7 +217,8 @@ export function saveCheckpoint(root: string, config: ProjectConfig, name: string
   fs.mkdirSync(dir, { recursive: true });
   // Bundler caches are large and not part of what ships. When the build is the
   // project folder itself (a plain HTML site), leave out what is clearly not the site.
-  const skip = new Set(config.output === '.' ? ['cache', STATE_DIR, 'node_modules', '.git'] : ['cache']);
+  const skip = new Set(relative === '' ? [STATE_DIR, 'node_modules', '.git'] : []);
+  if (model.framework === 'next') skip.add('cache');
   copyTree(source, path.join(dir, 'build'), skip);
   const meta: CheckpointMeta = {
     name,
@@ -214,7 +265,9 @@ export function checkpointWarnings(root: string, meta: CheckpointMeta): string[]
   if (meta.commit) {
     const head = git(root, ['rev-parse', 'HEAD']);
     if (head) {
-      const inHistory = spawnSync('git', ['merge-base', '--is-ancestor', meta.commit, 'HEAD'], { cwd: root, stdio: 'ignore' }).status === 0;
+      const inHistory =
+        spawnSync('git', ['merge-base', '--is-ancestor', meta.commit, 'HEAD'], { cwd: root, stdio: 'ignore' })
+          .status === 0;
       if (!inHistory) {
         warnings.push(
           `checkpoint "${meta.name}" was saved from commit ${meta.commit.slice(0, 7)}, which is not in the history of what you have checked out. ` +
@@ -233,13 +286,24 @@ export interface InitOptions {
   framework?: string;
   /** Use the build output that is already there instead of building. */
   noBuild?: boolean;
+  /** Settings for the computed-styles check, kept in the config. */
+  styles?: boolean;
+  serve?: string;
+  url?: string;
+  browser?: string;
 }
 
 /** Sets a project up: writes the settings and saves the first checkpoint. */
-export function initProject(root: string, options: InitOptions = {}): { config: ProjectConfig; checkpoint: CheckpointMeta } {
+export function initProject(
+  root: string,
+  options: InitOptions = {},
+): { config: ProjectConfig; checkpoint: CheckpointMeta } {
   const build = options.build ?? detectBuildCommand(root);
   if (!options.noBuild) {
-    if (!build) throw new Error('no "build" script found in package.json; pass --build "<command>", or build yourself and pass --no-build');
+    if (!build)
+      throw new Error(
+        'no "build" script found in package.json; pass --build "<command>", or build yourself and pass --no-build',
+      );
     runBuild(root, build);
   }
   let output = options.output;
@@ -253,7 +317,16 @@ export function initProject(root: string, options: InitOptions = {}): { config: 
   } else if (!fs.existsSync(path.join(root, output))) {
     throw new Error(`there is no build in ${output}; build the app first`);
   }
-  const config: ProjectConfig = { build, output, framework, default: DEFAULT_CHECKPOINT };
+  const config: ProjectConfig = {
+    build,
+    output,
+    framework,
+    default: DEFAULT_CHECKPOINT,
+    ...(options.styles ? { styles: true } : {}),
+    ...(options.serve ? { serve: options.serve } : {}),
+    ...(options.url ? { url: options.url } : {}),
+    ...(options.browser ? { browser: options.browser } : {}),
+  };
   writeConfig(root, config);
   const checkpoint = saveCheckpoint(root, config, config.default);
   return { config, checkpoint };

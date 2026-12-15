@@ -4,8 +4,12 @@ import path from 'node:path';
 /** Lists every file under `root`, as POSIX paths relative to it, sorted. */
 export function listFiles(root: string): string[] {
   const out: string[] = [];
+  // A plain HTML project may serve its own root. Never re-index its saved
+  // checkpoints, dependency examples or Git metadata as part of the site.
+  const projectRoot = fs.existsSync(path.join(root, '.route-impact', 'config.json'));
   const walk = (dir: string): void => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (projectRoot && dir === root && ['.route-impact', 'node_modules', '.git'].includes(entry.name)) continue;
       const abs = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(abs);
       else if (entry.isFile()) out.push(toPosix(path.relative(root, abs)));

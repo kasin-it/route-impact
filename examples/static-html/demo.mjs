@@ -53,20 +53,28 @@ function build(label) {
   const out = path.join(here, config.output);
   fs.rmSync(out, { recursive: true, force: true });
   for (const extra of config.clean ?? []) fs.rmSync(path.join(here, extra), { recursive: true, force: true });
-  execSync(buildCommand, { cwd: here, stdio: 'inherit', env: { ...process.env, ...(config.env ?? {}) } });
+  execSync(buildCommand, { cwd: here, stdio: 'inherit', env: { ...process.env, ...config.env } });
   const dest = path.join(work, label);
   fs.rmSync(dest, { recursive: true, force: true });
-  fs.cpSync(out, dest, { recursive: true, filter: (p) => !p.includes(`${path.sep}cache${path.sep}`) && !p.endsWith(`${path.sep}cache`) });
+  fs.cpSync(out, dest, {
+    recursive: true,
+    filter: (p) => !p.includes(`${path.sep}cache${path.sep}`) && !p.endsWith(`${path.sep}cache`),
+  });
   return dest;
 }
 
 /** Hash of the app's sources, to know whether the cached base build is still valid. */
 function sourceHash() {
-  const skip = new Set(['node_modules', '.route-impact', config.output.split('/')[0], ...(config.clean ?? []).map((c) => c.split('/')[0])]);
+  const skip = new Set([
+    'node_modules',
+    '.route-impact',
+    config.output.split('/')[0],
+    ...(config.clean ?? []).map((c) => c.split('/')[0]),
+  ]);
   const hash = createHash('sha256');
   const walk = (dir) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-      if (skip.has(e.name) || e.name.startsWith('.') && e.isDirectory()) continue;
+      if (skip.has(e.name) || (e.name.startsWith('.') && e.isDirectory())) continue;
       const p = path.join(dir, e.name);
       if (e.isDirectory()) walk(p);
       else if (e.isFile()) hash.update(path.relative(here, p)).update(fs.readFileSync(p));
@@ -81,7 +89,8 @@ function applyEdits(edits) {
   for (const e of edits) {
     const file = path.join(here, e.file);
     const before = fs.readFileSync(file, 'utf8');
-    if (!before.includes(e.find)) throw new Error(`${e.file} does not contain ${JSON.stringify(e.find)}; was it already edited?`);
+    if (!before.includes(e.find))
+      throw new Error(`${e.file} does not contain ${JSON.stringify(e.find)}; was it already edited?`);
     originals.push([file, before]);
     fs.writeFileSync(file, before.replace(e.find, e.replace));
     console.log(`  edited ${e.file}: ${JSON.stringify(e.find)} → ${JSON.stringify(e.replace)}`);
@@ -118,7 +127,9 @@ try {
 }
 
 const expect = scenario.expect ?? [];
-const command = expect.length ? ['verify', base, head, ...expect.flatMap((r) => ['--expect', r])] : ['diff', base, head];
+const command = expect.length
+  ? ['verify', base, head, ...expect.flatMap((r) => ['--expect', r])]
+  : ['diff', base, head];
 say(`route-impact ${command[0]} .route-impact/base .route-impact/head ${expect.map((r) => `--expect ${r}`).join(' ')}`);
 const res = spawnSync(process.execPath, [cli, ...command], { stdio: 'inherit' });
 if (scenario.explain) console.log(`\n${scenario.explain}`);

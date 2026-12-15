@@ -1,4 +1,6 @@
+import fs from 'node:fs';
 import path from 'node:path';
+import { cssImpact, mentionsName, type CssImpact } from './css.ts';
 import type { AssetChange, AssetRole, BuildModel, DiffResult, OpaqueBundle, RouteAsset, RouteDiff } from './types.ts';
 import { changedSources, normalizeBuild, type FileFacts, type NormalizedBuild } from './normalize.ts';
 
@@ -10,6 +12,7 @@ interface RouteEntry {
   file: string;
   role: AssetRole;
   segment?: string;
+  page?: string;
   anonymous: boolean;
 }
 
@@ -19,11 +22,17 @@ interface RouteEntry {
  * When a route lost exactly one and gained exactly one such file of the same
  * kind and role, treat it as one modified file and compare the two directly.
  */
-function pairAnonymous(ea: Map<string, RouteEntry>, eb: Map<string, RouteEntry>, na: NormalizedBuild, nb: NormalizedBuild): void {
+function pairAnonymous(
+  ea: Map<string, RouteEntry>,
+  eb: Map<string, RouteEntry>,
+  na: NormalizedBuild,
+  nb: NormalizedBuild,
+): void {
   const group = (e: RouteEntry) => `${e.id.split('@')[0]}|${e.role}|${e.segment ?? ''}`;
   const removed = new Map<string, RouteEntry[]>();
   const added = new Map<string, RouteEntry[]>();
-  for (const [id, e] of ea) if (e.anonymous && !eb.has(id)) removed.set(group(e), [...(removed.get(group(e)) ?? []), e]);
+  for (const [id, e] of ea)
+    if (e.anonymous && !eb.has(id)) removed.set(group(e), [...(removed.get(group(e)) ?? []), e]);
   for (const [id, e] of eb) if (e.anonymous && !ea.has(id)) added.set(group(e), [...(added.get(group(e)) ?? []), e]);
   for (const [g, rs] of removed) {
     const as = added.get(g);
@@ -41,7 +50,15 @@ function pairAnonymous(ea: Map<string, RouteEntry>, eb: Map<string, RouteEntry>,
 }
 
 /** Role precedence when the same file reaches a route by several paths. */
-const ROLE_RANK: Record<AssetRole, number> = { page: 0, layout: 1, css: 2, client: 3, server: 4, runtime: 5, prerender: 6 };
+const ROLE_RANK: Record<AssetRole, number> = {
+  page: 0,
+  layout: 1,
+  css: 2,
+  client: 3,
+  server: 4,
+  runtime: 5,
+  prerender: 6,
+};
 
 function routeEntries(nb: NormalizedBuild, assets: RouteAsset[]): Map<string, RouteEntry> {
   const out = new Map<string, RouteEntry>();
@@ -50,7 +67,16 @@ function routeEntries(nb: NormalizedBuild, assets: RouteAsset[]): Map<string, Ro
     if (!facts) continue;
     const prev = out.get(facts.id);
     if (prev && ROLE_RANK[prev.role] <= ROLE_RANK[asset.role]) continue;
-    out.set(facts.id, { id: facts.id, usageId: facts.id, hash: facts.hash, file: facts.rel, role: asset.role, segment: asset.segment, anonymous: facts.anonymous });
+    out.set(facts.id, {
+      id: facts.id,
+      usageId: facts.id,
+      hash: facts.hash,
+      file: facts.rel,
+      role: asset.role,
+      segment: asset.segment,
+      page: asset.page,
+      anonymous: facts.anonymous,
+    });
   }
   return out;
 }
@@ -84,6 +110,7 @@ function describe(c: AssetChange, totalRoutes: number): string {
   const mods = c.sources?.filter((x) => !x.startsWith('(html) '));
   if (html?.length) parts.push(`${html.join(', ')} changed`);
   if (mods?.length) parts.push(`modules: ${mods.slice(0, 5).join(', ')}${mods.length > 5 ? ', …' : ''}`);
+  if (c.rules?.length) parts.push(`rules: ${c.rules.slice(0, 5).join(', ')}${c.rules.length > 5 ? ', …' : ''}`);
   if (c.global && totalRoutes > 1) parts.push('used by every route');
   else if (c.sharedWith.length) {
     const shown = c.sharedWith.slice(0, 6).join(', ');
@@ -98,7 +125,15 @@ export interface DiffOptions {
   /** Labels for the report; default to the build roots. */
   baseLabel?: string;
   headLabel?: string;
+  /**
+   * Count a changed stylesheet for every route that loads it. By default a route is
+   * left out when it does not mention the class names of the rules that changed.
+   */
+  strictCss?: boolean;
 }
+
+/** Files searched for class names: code and markup, not images or fonts. */
+const SEARCHED = /\.(?:m?js|cjs|html?|rsc|json|css|txt|body|svg)$/;
 
 /** Compares two builds of the same app and reports, per route, whether its output changed and why. */
 export function diffBuilds(base: BuildModel, head: BuildModel, options: DiffOptions = {}): DiffResult {
@@ -119,7 +154,62 @@ export function diffBuilds(base: BuildModel, head: BuildModel, options: DiffOpti
     return regionCache.get(key);
   };
 
+  // Stylesheets shared by many routes: compare rule by rule, then keep the change only for
+  // routes whose own files mention the class names of the changed rules.
+  const impacts = new Map<string, CssImpact>();
+  const impactFor = (relA: string, relB: string): CssImpact => {
+    const key = `${relA}\0${relB}`;
+    let impact = impacts.get(key);
+    if (!impact) impacts.set(key, (impact = cssImpact(na.text(relA) ?? '', nb.text(relB) ?? '')));
+    return impact;
+  };
+  const found = new Map<string, Set<string>>();
+  const namesIn = (root: string, file: string, impact: CssImpact, key: string): Set<string> => {
+    const cacheKey = `${root}\0${file}\0${key}`;
+    let hit = found.get(cacheKey);
+    if (hit) return hit;
+    hit = new Set<string>();
+    found.set(cacheKey, hit);
+    if (!SEARCHED.test(file)) return hit;
+    let text: string;
+    try {
+      text = fs.readFileSync(path.join(root, file), 'utf8');
+    } catch {
+      return hit;
+    }
+    for (const name of new Set(impact.requires.flat())) if (mentionsName(text, name)) hit.add(name);
+    return hit;
+  };
+  const usesChangedRules = (
+    impact: CssImpact,
+    key: string,
+    sides: Array<{ root: string; assets: RouteAsset[]; skip: string; opaque: Map<string, OpaqueBundle> }>,
+  ): boolean => {
+    const present = new Set<string>();
+    for (const side of sides) {
+      for (const asset of side.assets) {
+        // The stylesheet itself always names its own classes; a shared server bundle names every route's.
+        if (asset.file === side.skip || side.opaque.has(asset.file)) continue;
+        for (const name of namesIn(side.root, asset.file, impact, key)) present.add(name);
+      }
+    }
+    return impact.requires.some((names) => names.every((n) => present.has(n)));
+  };
+  // Stylesheet changes held back from routes that do not mention the changed rules. When no
+  // route at all mentions them, the names come from somewhere the build does not show (content
+  // loaded at run time), and the change is given back to every route that loads the stylesheet.
+  const heldBack = new Map<
+    string,
+    { rules: string[]; used: boolean; from: Array<{ changes: AssetChange[]; change: AssetChange }> }
+  >();
+  const hold = (id: string, rules: string[]) => {
+    let entry = heldBack.get(id);
+    if (!entry) heldBack.set(id, (entry = { rules, used: false, from: [] }));
+    return entry;
+  };
+
   const routes: RouteDiff[] = [];
+  const open: Array<{ route: string; assets: RouteAsset[]; changes: AssetChange[] }> = [];
   for (const route of allRoutes) {
     const ra = routesA.get(route);
     const rb = routesB.get(route);
@@ -149,10 +239,27 @@ export function diffBuilds(base: BuildModel, head: BuildModel, options: DiffOpti
         file: ref.file,
         role: ref.role,
         segment: ref.segment,
+        ...(ref.page ? { page: ref.page } : {}),
         change: a && b ? 'modified' : b ? 'added' : 'removed',
         sharedWith: [...users].filter((u) => u !== route).sort(compareRoutes),
         global: users.size === total,
       };
+      if (!options.strictCss && a && b && b.file.endsWith('.css')) {
+        const impact = impactFor(a.file, b.file);
+        if (!impact.global) {
+          const sides = [
+            { root: base.root, assets: ra.assets, skip: a.file, opaque: opaqueA },
+            { root: head.root, assets: rb.assets, skip: b.file, opaque: opaqueB },
+          ];
+          const entry = hold(id, impact.rules);
+          change.rules = impact.rules;
+          if (!usesChangedRules(impact, `${a.file}\0${b.file}`, sides)) {
+            entry.from.push({ changes, change });
+            continue;
+          }
+          entry.used = true;
+        }
+      }
       const opaque: OpaqueBundle | undefined = (b ? opaqueB : opaqueA).get(ref.file);
       const regions = a && b ? sourcesFor(a.file, b.file) : undefined;
       if (regions?.length) change.sources = regions;
@@ -163,16 +270,32 @@ export function diffBuilds(base: BuildModel, head: BuildModel, options: DiffOpti
       }
       changes.push(change);
     }
+    open.push({ route, assets: rb.assets, changes });
+  }
+  for (const entry of heldBack.values()) {
+    if (!entry.used) for (const held of entry.from) held.changes.push(held.change);
+  }
+  for (const { route, assets, changes } of open) {
     changes.sort((x, y) => ROLE_RANK[x.role] - ROLE_RANK[y.role] || x.id.localeCompare(y.id));
     const definite = changes.filter((c) => c.attribution !== 'unknown');
     const status = definite.length ? 'changed' : changes.length ? 'indeterminate' : 'unchanged';
     const total = head.routes.length;
-    const reasons = changes.map((c) => describe(c, total));
+    // A dynamic route can have hundreds of prerendered pages: name the pages, not every file.
+    const pages = [...new Set(changes.flatMap((c) => (c.page ? [c.page] : [])))].sort(compareRoutes);
+    const reasons = changes.filter((c) => !c.page).map((c) => describe(c, total));
+    if (pages.length) {
+      const all = new Set(assets.flatMap((x) => (x.page ? [x.page] : []))).size;
+      reasons.push(
+        `prerendered pages changed (${pages.length} of ${Math.max(all, pages.length)}): ${pages.slice(0, 6).join(', ')}${pages.length > 6 ? `, … ${pages.length - 6} more` : ''}`,
+      );
+    }
     if (status === 'changed' && definite.every((c) => c.role === 'prerender')) {
       reasons.unshift('only prerendered output changed (build-time data or rendering), no code change');
     }
-    routes.push({ route, status, reasons, changes });
+    routes.push({ route, status, reasons, changes, ...(pages.length ? { pages } : {}) });
   }
+
+  routes.sort((x, y) => compareRoutes(x.route, y.route));
 
   // Cross-check with the framework's own per-route hashes when both builds have them.
   if (base.frameworkRouteHashes && head.frameworkRouteHashes) {
@@ -195,6 +318,16 @@ export function diffBuilds(base: BuildModel, head: BuildModel, options: DiffOpti
     unchanged: routes.filter((r) => r.status === 'unchanged').length,
   };
   const notes = [...new Set([...base.notes, ...head.notes])];
+  for (const [id, entry] of heldBack) {
+    if (!entry.from.length) continue;
+    const rules = `${entry.rules.slice(0, 4).join(', ')}${entry.rules.length > 4 ? ', …' : ''}`;
+    const count = `${entry.from.length} route${entry.from.length === 1 ? '' : 's'}`;
+    notes.push(
+      entry.used
+        ? `${id} changed${rules ? ` (${rules})` : ''}; ${count} that load it do not use the changed rules and are not counted. Pass --strict-css to count them.`
+        : `${id} changed${rules ? ` (${rules})` : ''}, and no route's files mention the changed rules, so every route that loads it is counted.`,
+    );
+  }
   if (base.projectDir && head.projectDir && base.projectDir !== head.projectDir) {
     notes.push(
       head.bundler === 'webpack'
@@ -203,7 +336,9 @@ export function diffBuilds(base: BuildModel, head: BuildModel, options: DiffOpti
     );
   }
   if (base.frameworkVersion && head.frameworkVersion && base.frameworkVersion !== head.frameworkVersion) {
-    notes.push(`framework version differs: ${base.frameworkVersion} → ${head.frameworkVersion}; expect widespread changes`);
+    notes.push(
+      `framework version differs: ${base.frameworkVersion} → ${head.frameworkVersion}; expect widespread changes`,
+    );
   }
   return {
     schema: 'route-impact/diff-1',

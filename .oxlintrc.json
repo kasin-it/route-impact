@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "categories": { "correctness": "error" },
+  "ignorePatterns": [
+    "fixtures/builds/**",
+    "test/e2e-project/**",
+    "**/node_modules/**",
+    "**/dist/**",
+    "examples/**/build/**",
+    "examples/**/.*/**",
+    "site/.astro/**",
+    "video/out/**",
+    ".work/**"
+  ]
+}

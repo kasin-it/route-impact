@@ -42,7 +42,11 @@ function resolve(pathname) {
 
 function sendFile(res, file, status, extraHeaders, head) {
   const stat = fs.statSync(file);
-  res.writeHead(status, { 'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream', 'Content-Length': stat.size, ...extraHeaders });
+  res.writeHead(status, {
+    'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream',
+    'Content-Length': stat.size,
+    ...extraHeaders,
+  });
   if (head) res.end();
   else fs.createReadStream(file).pipe(res);
 }

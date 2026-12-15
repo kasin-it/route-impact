@@ -1,0 +1,26 @@
+name: Route impact
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  impact:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - uses: kasin-it/route-impact@main
+        id: impact
+        # The default produces a PR job summary. To enforce a specific scope,
+        # supply expect, for example on a checkout-only branch.
+        # with:
+        #   expect: /checkout,/cart
+      - name: Print affected routes
+        env:
+          ROUTES: ${{ steps.impact.outputs.changed }}
+        run: echo "$ROUTES"

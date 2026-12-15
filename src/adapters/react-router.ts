@@ -43,13 +43,17 @@ const clientRel = (url: string) => `client/${url.replace(/^\/+/, '')}`;
 
 function chain(routes: Record<string, RRRoute>, id: string): RRRoute[] {
   const out: RRRoute[] = [];
-  for (let cur: RRRoute | undefined = routes[id]; cur; cur = cur.parentId ? routes[cur.parentId] : undefined) out.unshift(cur);
+  for (let cur: RRRoute | undefined = routes[id]; cur; cur = cur.parentId ? routes[cur.parentId] : undefined)
+    out.unshift(cur);
   return out;
 }
 
 function urlOf(routes: RRRoute[]): string {
   const parts = routes.map((r) => r.path ?? '').filter(Boolean);
-  const joined = parts.join('/').replace(/\/+/g, '/').replace(/^\/|\/$/g, '');
+  const joined = parts
+    .join('/')
+    .replace(/\/+/g, '/')
+    .replace(/^\/|\/$/g, '');
   // `:param` → `[param]`, `*` splat → `[...]` to match other frameworks' notation.
   return ('/' + joined).replace(/:(\w+)\??/g, '[$1]').replace(/\*$/, '[...]');
 }
@@ -72,7 +76,9 @@ function load(dir: string): BuildModel {
     model.logicalIds.set(clientRel(r.module), `route:${r.id}`);
   }
 
-  const runtime = [manifest.entry.module, ...(manifest.entry.imports ?? []), ...(manifest.entry.css ?? [])].map(clientRel);
+  const runtime = [manifest.entry.module, ...(manifest.entry.imports ?? []), ...(manifest.entry.css ?? [])].map(
+    clientRel,
+  );
   const serverFiles = all.filter((f) => f.startsWith('server/') && /\.m?js$/.test(f));
   const byUrl = new Map<string, RouteAsset[]>();
   const routeIdsByUrl = new Map<string, Set<string>>();
@@ -97,7 +103,12 @@ function load(dir: string): BuildModel {
     assets.push({ file: manifestFile, role: 'runtime' });
     pushAll(assets, serverFiles, 'server');
     const stem = routeToFileStem(url);
-    for (const f of [`client/${stem}/index.html`, `client/${stem}.html`, `client/${stem}.data`, `client/${stem === 'index' ? '_root' : stem}.data`]) {
+    for (const f of [
+      `client/${stem}/index.html`,
+      `client/${stem}.html`,
+      `client/${stem}.data`,
+      `client/${stem === 'index' ? '_root' : stem}.data`,
+    ]) {
       if (all.includes(f)) assets.push({ file: f, role: 'prerender' });
     }
     byUrl.set(url, assets);

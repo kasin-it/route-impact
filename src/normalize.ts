@@ -1,12 +1,20 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { FILE_NAME } from './adapters/common.ts';
 import type { BuildModel } from './types.ts';
 import { isTextFile, listFiles } from './util/fs.ts';
 import { hasHash, stripHashPath } from './util/names.ts';
 
 /** Files never compared: source maps (they follow their JS file) and OS/editor junk. */
 const ALWAYS_IGNORE = [/\.map$/, /(^|\/)\.DS_Store$/, /(^|\/)Thumbs\.db$/];
+
+/**
+ * Subresource-integrity values (`sha384-…`). They hash a file's raw bytes, hashed
+ * names inside it included, so they change whenever any file the target mentions is
+ * renamed. The target file is compared directly; the integrity value adds nothing.
+ */
+const INTEGRITY = /\bsha(256|384|512)-[A-Za-z0-9+/]{43,}={0,2}/g;
 
 export interface FileFacts {
   rel: string;
@@ -66,7 +74,6 @@ export function normalizeBuild(model: BuildModel): NormalizedBuild {
   }
   // One generic file-name pattern plus a map lookup scales to thousands of chunks
   // (an alternation of every name would be tried at every position of every file).
-  const NAME = /[A-Za-z0-9_\-.~@[\]]+\.(?:m?js|cjs|css|json|html?|rsc|map|wasm|woff2?|ttf|otf|eot|png|jpe?g|gif|webp|avif|svg|ico|txt|mjs)\b/g;
   const replaceName = (m: string): string => {
     const hit = subst.get(m);
     if (hit) return hit;
@@ -84,7 +91,8 @@ export function normalizeBuild(model: BuildModel): NormalizedBuild {
       if (!files || files.test(rel)) text = text.replace(pattern, replacement);
     }
     if (tokenRe) text = text.replace(tokenRe, '⟨build⟩');
-    if (subst.size) text = text.replace(NAME, replaceName);
+    if (subst.size) text = text.replace(FILE_NAME, replaceName);
+    text = text.replace(INTEGRITY, 'sha$1-⟨integrity⟩');
     return text.replace(/\/[/*][#@] sourceMappingURL=[^\s*]+(?:\s*\*\/)?/g, '');
   };
 
@@ -204,7 +212,12 @@ export function sourceMapContents(root: string, rel: string): Map<string, string
  * Source modules that changed between two versions of an output file: module
  * markers in the code first, then the files' source maps.
  */
-export function changedSources(a: NormalizedBuild, relA: string, b: NormalizedBuild, relB: string): string[] | undefined {
+export function changedSources(
+  a: NormalizedBuild,
+  relA: string,
+  b: NormalizedBuild,
+  relB: string,
+): string[] | undefined {
   if (/\.html?$/.test(relB)) return changedHtmlParts(a.text(relA), b.text(relB));
   const regions = changedRegions(a.text(relA), b.text(relB));
   if (regions?.length) return regions;
@@ -221,7 +234,9 @@ export function changedHtmlParts(before: string | undefined, after: string | und
   if (before === undefined || after === undefined) return undefined;
   const parts = (html: string) => {
     const styles = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1]).join('\n');
-    const scripts = [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]).join('\n');
+    const scripts = [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/gi)]
+      .map((m) => m[1])
+      .join('\n');
     const refs = [...html.matchAll(/<(?:script|link)\b[^>]*>/gi)].map((m) => m[0]).join('\n');
     const markup = html.replace(/<style[^>]*>[\s\S]*?<\/style>|<script[^>]*>[\s\S]*?<\/script>|<link\b[^>]*>/gi, '');
     return { 'inline <style>': styles, 'inline <script>': scripts, 'script/stylesheet tags': refs, markup };

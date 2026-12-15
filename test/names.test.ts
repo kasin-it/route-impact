@@ -26,7 +26,16 @@ it('strips content hashes from bundler file names', () => {
 });
 
 it('leaves ordinary names alone', () => {
-  for (const name of ['Counter.js', 'checkout.js', 'index.html', 'page.js', 'server.mjs', 'PriceTag.js', 'app.css', 'shop-layout.js']) {
+  for (const name of [
+    'Counter.js',
+    'checkout.js',
+    'index.html',
+    'page.js',
+    'server.mjs',
+    'PriceTag.js',
+    'app.css',
+    'shop-layout.js',
+  ]) {
     assert.equal(stripHash(name), name, name);
   }
 });

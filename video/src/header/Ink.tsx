@@ -1,12 +1,12 @@
 import React from 'react';
-import {AbsoluteFill, Sequence, useCurrentFrame} from 'remotion';
-import {Backdrop} from '../components/Backdrop';
-import {ease, pop, rise} from '../motion';
-import {c, mono, display} from '../theme';
-import {Lines, type TermTheme} from './Lines';
-import {SESSION} from './script';
-import {ResultCaption, Sidebar} from './Steps';
-import {Support} from './Support';
+import { AbsoluteFill, Sequence, useCurrentFrame } from 'remotion';
+import { Backdrop } from '../components/Backdrop';
+import { ease, pop, rise } from '../motion';
+import { c, mono, display } from '../theme';
+import { Lines, type TermTheme } from './Lines';
+import { SESSION } from './script';
+import { ResultCaption, Sidebar } from './Steps';
+import { Support } from './Support';
 
 // Identity: ink terminal, lime dash, and paper notes in the display face — the human
 // comment stuck on top of what the build says.
@@ -15,18 +15,18 @@ const theme: TermTheme = {
   fontSize: 24,
   lineHeight: 38,
   roles: {
-    fg: {color: c.paper},
-    dim: {color: c.dim},
-    muted: {color: c.muted},
-    changed: {color: c.changed, fontWeight: 700},
-    bad: {color: c.bad, fontWeight: 700},
-    ok: {color: c.ok, fontWeight: 700},
-    comment: {color: c.muted, fontStyle: 'italic'},
+    fg: { color: c.paper },
+    dim: { color: c.dim },
+    muted: { color: c.muted },
+    changed: { color: c.changed, fontWeight: 700 },
+    bad: { color: c.bad, fontWeight: 700 },
+    ok: { color: c.ok, fontWeight: 700 },
+    comment: { color: c.muted, fontStyle: 'italic' },
   },
   prompt: '❯ ',
-  promptStyle: {color: c.ok},
+  promptStyle: { color: c.ok },
   spinner: ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'],
-  cursor: {background: c.paper},
+  cursor: { background: c.paper },
   mark: (role, p) => ({
     left: -14,
     width: `calc(${p * 100}% + 28px)`,
@@ -36,7 +36,12 @@ const theme: TermTheme = {
   }),
 };
 
-const Note: React.FC<{at: number; until: number; children: React.ReactNode; tilt: number}> = ({at, until, children, tilt}) => {
+const Note: React.FC<{ at: number; until: number; children: React.ReactNode; tilt: number }> = ({
+  at,
+  until,
+  children,
+  tilt,
+}) => {
   const frame = useCurrentFrame();
   if (frame < at || frame >= until) return null;
   const p = pop(frame, at);
@@ -66,8 +71,8 @@ const Note: React.FC<{at: number; until: number; children: React.ReactNode; tilt
 };
 
 // Window geometry: beside the sidebar, and full screen.
-const SIDE = {left: 500, top: 103, width: 1050, height: 794, radius: 22, pad: 38, scale: 1};
-const FULL = {left: 0, top: 0, width: 1600, height: 1000, radius: 0, pad: 56, scale: 1.1};
+const SIDE = { left: 500, top: 103, width: 1050, height: 794, radius: 22, pad: 38, scale: 1 };
+const FULL = { left: 0, top: 0, width: 1600, height: 1000, radius: 0, pad: 56, scale: 1.1 };
 
 export const HeaderInk: React.FC = () => {
   const frame = useCurrentFrame();
@@ -80,8 +85,16 @@ export const HeaderInk: React.FC = () => {
   const leave = ease(frame, SESSION.total - 8, SESSION.total + 6, 0, 1, true);
   return (
     <Backdrop>
-      <AbsoluteFill style={{opacity: 1 - leave, transform: `scale(${1 - leave * 0.05})`}}>
-        <div style={{position: 'absolute', left: 60, top: 140, opacity: 1 - full, transform: `translateX(${full * -60}px)`}}>
+      <AbsoluteFill style={{ opacity: 1 - leave, transform: `scale(${1 - leave * 0.05})` }}>
+        <div
+          style={{
+            position: 'absolute',
+            left: 60,
+            top: 140,
+            opacity: 1 - full,
+            transform: `translateX(${full * -60}px)`,
+          }}
+        >
           <Sidebar />
         </div>
         <div
@@ -99,16 +112,32 @@ export const HeaderInk: React.FC = () => {
             overflow: 'hidden',
           }}
         >
-          <div style={{height: 54, display: 'flex', alignItems: 'center', padding: '0 22px', gap: 10, background: c.raised, borderBottom: `2px solid ${c.line}`}}>
+          <div
+            style={{
+              height: 54,
+              display: 'flex',
+              alignItems: 'center',
+              padding: '0 22px',
+              gap: 10,
+              background: c.raised,
+              borderBottom: `2px solid ${c.line}`,
+            }}
+          >
             {['#FF5F57', '#FEBC2E', '#28C840'].map((dot) => (
-              <span key={dot} style={{width: 15, height: 15, borderRadius: 15, background: dot}} />
+              <span key={dot} style={{ width: 15, height: 15, borderRadius: 15, background: dot }} />
             ))}
-            <span style={{flex: 1, textAlign: 'center', fontFamily: mono, fontSize: 21, color: c.muted, marginRight: 65}}>~/shop-app</span>
+            <span
+              style={{ flex: 1, textAlign: 'center', fontFamily: mono, fontSize: 21, color: c.muted, marginRight: 65 }}
+            >
+              ~/shop-app
+            </span>
           </div>
-          <div style={{padding: `26px ${g('pad')}px 0`, transform: `scale(${g('scale')})`, transformOrigin: 'top left'}}>
+          <div
+            style={{ padding: `26px ${g('pad')}px 0`, transform: `scale(${g('scale')})`, transformOrigin: 'top left' }}
+          >
             <Lines theme={theme} />
           </div>
-          <div style={{opacity: full}}>
+          <div style={{ opacity: full }}>
             <ResultCaption />
           </div>
         </div>

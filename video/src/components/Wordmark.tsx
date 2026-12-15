@@ -1,20 +1,41 @@
 import React from 'react';
-import {useCurrentFrame} from 'remotion';
-import {ease, rise} from '../motion';
-import {c, mono} from '../theme';
+import { useCurrentFrame } from 'remotion';
+import { ease, rise } from '../motion';
+import { c, mono } from '../theme';
 
 /** `route-impact`, letters rising out of a mask, with a ripple from the dash. */
-export const Wordmark: React.FC<{size?: number; delay?: number}> = ({size = 150, delay = 0}) => {
+export const Wordmark: React.FC<{ size?: number; delay?: number }> = ({ size = 150, delay = 0 }) => {
   const frame = useCurrentFrame();
   const letters = 'route-impact'.split('');
   return (
-    <div style={{display: 'flex', fontFamily: mono, fontWeight: 700, fontSize: size, letterSpacing: -size * 0.04, color: c.paper, lineHeight: 1.1}}>
+    <div
+      style={{
+        display: 'flex',
+        fontFamily: mono,
+        fontWeight: 700,
+        fontSize: size,
+        letterSpacing: -size * 0.04,
+        color: c.paper,
+        lineHeight: 1.1,
+      }}
+    >
       {letters.map((ch, i) => {
         const p = rise(frame, delay + i * 2, 22);
         const dash = ch === '-';
         return (
-          <span key={i} style={{display: 'inline-block', overflow: 'hidden', position: 'relative', paddingBottom: size * 0.12}}>
-            <span style={{display: 'inline-block', transform: `translateY(${(1 - p) * 110}%)`, color: dash ? c.ok : c.paper}}>{ch}</span>
+          <span
+            key={i}
+            style={{ display: 'inline-block', overflow: 'hidden', position: 'relative', paddingBottom: size * 0.12 }}
+          >
+            <span
+              style={{
+                display: 'inline-block',
+                transform: `translateY(${(1 - p) * 110}%)`,
+                color: dash ? c.ok : c.paper,
+              }}
+            >
+              {ch}
+            </span>
             {dash ? <Ripple size={size} start={delay + 26} /> : null}
           </span>
         );
@@ -23,7 +44,7 @@ export const Wordmark: React.FC<{size?: number; delay?: number}> = ({size = 150,
   );
 };
 
-const Ripple: React.FC<{size: number; start: number}> = ({size, start}) => {
+const Ripple: React.FC<{ size: number; start: number }> = ({ size, start }) => {
   const frame = useCurrentFrame();
   return (
     <>

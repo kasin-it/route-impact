@@ -1,7 +1,7 @@
 ---
 title: Troubleshooting
 description: Fix route-impact diffs that show too many changed routes, understand common errors and warnings, and see what the tool cannot detect.
-order: 9
+order: 11
 updated: 2026-12-14
 ---
 
@@ -25,7 +25,11 @@ Every route should be unchanged. If routes show as changed, the build is not rep
 | Next.js with webpack, built in two different folders | Build both in the same absolute path |
 | Next.js with Turbopack picks a parent folder as the workspace root | Set `turbopack: { root: __dirname }` in `next.config.js` |
 | Angular built without stats files | Build with `ng build --stats-json` |
-| A global stylesheet or root layout really changed | This is correct: every route loads it |
+| SvelteKit without a fixed version name. The default version is a timestamp, and the minifier then picks different variable names from build to build | Set `version.name`. See [Frameworks](/docs/frameworks#sveltekit) |
+| Nuxt built once with and once without the `.nuxt` folder in place | Run `nuxt prepare` before both builds, or install the same way both times |
+| The build downloads something, such as web fonts or CMS content, and one of the two builds got a different answer or none | Build both with the same data. A different download is a real change in the output |
+| A root layout, or a stylesheet rule that applies to plain elements, really changed | This is correct: every route loads it |
+| A dependency was updated | This is correct when the dependency ends up in shared code |
 
 ## The checkpoint is out of date
 

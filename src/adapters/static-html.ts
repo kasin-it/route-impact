@@ -33,13 +33,22 @@ function loadStatic(framework: string, dir: string, marker?: string): BuildModel
   for (const html of all.filter((f) => f.endsWith('.html'))) {
     const assets: RouteAsset[] = [{ file: html, role: 'page' }];
     const refs = htmlAssets(dist, html, '');
-    const closure = staticClosure(dist, refs.filter((f) => /\.m?js$/.test(f)));
-    pushAll(assets, refs.filter((f) => f.endsWith('.css')), 'css');
+    const closure = staticClosure(
+      dist,
+      refs.filter((f) => /\.m?js$/.test(f)),
+    );
+    pushAll(
+      assets,
+      refs.filter((f) => f.endsWith('.css')),
+      'css',
+    );
     pushAll(assets, closure, 'client');
     model.routes.push({ route: htmlRoute(html), kind: 'page', assets });
   }
   if (framework === 'astro') {
-    model.notes.push('Astro static output: routes come from the HTML files; server output (`output: "server"`) is not supported yet.');
+    model.notes.push(
+      'Astro static output: routes come from the HTML files; server output (`output: "server"`) is not supported yet.',
+    );
   }
   return model;
 }

@@ -36,28 +36,31 @@ export interface TestFilterResult {
 
 export interface TestFilter {
   readonly name: string;
-  readonly filter: (tests: readonly TestFilterCandidate[], context: TestFilterContext) => TestFilterResult | Promise<TestFilterResult>;
+  readonly filter: (
+    tests: readonly TestFilterCandidate[],
+    context: TestFilterContext,
+  ) => TestFilterResult | Promise<TestFilterResult>;
 }
 
 /** The slice of e2e's `report-1` document (`report.json`) the indexer reads. */
 export interface E2EReport {
   schemaVersion?: string | number;
   run: {
-    results?: E2EResult[];
+    results?: readonly E2EResult[];
   };
 }
 
 export interface E2EResult {
   testId: string;
   file: string;
-  titlePath?: string[];
-  tags?: string[];
+  titlePath?: readonly string[];
+  tags?: readonly string[];
   source?: { file: string; line: number; column?: number };
   status: 'passed' | 'flaky' | 'failed' | 'timed-out' | 'interrupted' | 'skipped' | string;
   kind?: string;
-  attempts?: Array<{
+  attempts?: ReadonlyArray<{
     status?: string;
-    steps?: E2EStep[];
+    steps?: readonly E2EStep[];
   }>;
 }
 
@@ -66,7 +69,7 @@ export interface E2EStep {
   label?: string;
   kind?: string;
   screen?: { location?: string };
-  events?: Array<{ kind?: string; detail?: string }>;
+  events?: ReadonlyArray<{ kind?: string; detail?: string }>;
 }
 
 /** One `trace-1` replay-cache file from `.e2e/cache/`. Internal to e2e; read defensively. */
@@ -84,10 +87,10 @@ export interface E2ECacheEntry {
 export interface E2EListPair {
   id: string;
   file: string;
-  tags?: string[];
+  tags?: readonly string[];
   kind?: string;
   source?: { file: string; line: number };
-  titlePath?: string[];
+  titlePath?: readonly string[];
 }
 
 export interface FinishedRunLike {
@@ -98,5 +101,8 @@ export interface FinishedRunLike {
 
 export interface ReporterLike {
   readonly name: string;
-  onRunFinished?(run: FinishedRunLike, signal: AbortSignal): Promise<ReadonlyArray<{ label: string; text: string }> | void>;
+  onRunFinished?(
+    run: FinishedRunLike,
+    signal: AbortSignal,
+  ): Promise<ReadonlyArray<{ label: string; text: string }> | void>;
 }

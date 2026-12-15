@@ -1,9 +1,9 @@
 import React from 'react';
-import {AbsoluteFill, useCurrentFrame} from 'remotion';
-import {Backdrop} from '../components/Backdrop';
-import {Terminal, type TermLine} from '../components/Terminal';
-import {ease, pop, rise} from '../motion';
-import {c, sans, display} from '../theme';
+import { AbsoluteFill, useCurrentFrame } from 'remotion';
+import { Backdrop } from '../components/Backdrop';
+import { Terminal, type TermLine } from '../components/Terminal';
+import { ease, pop, rise } from '../motion';
+import { c, sans, display } from '../theme';
 
 const RUN = 150; // the verify command starts typing
 const OUT = RUN + 66; // its output starts
@@ -11,32 +11,57 @@ const ZOOM = 300;
 
 // Output as the CLI prints it for the React Router example (server lines left out).
 const lines: TermLine[] = [
-  {kind: 'cmd', at: 22, text: 'npm run build && mv build ../base', speed: 1.6, note: '# on main'},
-  {kind: 'out', at: 52, segs: [['✓ built in 3.9s', c.muted]]},
-  {kind: 'cmd', at: 84, text: 'git switch fix/checkout-copy && npm run build', speed: 1.8},
-  {kind: 'out', at: 118, segs: [['✓ built in 4.1s', c.muted]]},
-  {kind: 'cmd', at: RUN, text: 'route-impact verify ../base build --expect /checkout', speed: 0.95},
-  {kind: 'out', at: OUT, segs: [['route-impact · react-router', c.muted]]},
-  {kind: 'out', at: OUT + 4, segs: [['']]},
-  {kind: 'out', at: OUT + 8, segs: [['  CHANGED    ', c.changed, true], ['/checkout', c.paper, true]]},
-  {kind: 'out', at: OUT + 13, segs: [['               - client chunk changed: client/assets/Price-[hash].js', c.muted]]},
-  {kind: 'out', at: OUT + 20, segs: [['  CHANGED    ', c.changed, true], ['/shop', c.paper, true]]},
-  {kind: 'out', at: OUT + 25, segs: [['               - client chunk changed: client/assets/Price-[hash].js — also used by /checkout', c.muted]]},
-  {kind: 'out', at: OUT + 32, segs: [['  3 route(s) unchanged', c.dim]]},
-  {kind: 'out', at: OUT + 36, segs: [['']]},
+  { kind: 'cmd', at: 22, text: 'npm run build && mv build ../base', speed: 1.6, note: '# on main' },
+  { kind: 'out', at: 52, segs: [['✓ built in 3.9s', c.muted]] },
+  { kind: 'cmd', at: 84, text: 'git switch fix/checkout-copy && npm run build', speed: 1.8 },
+  { kind: 'out', at: 118, segs: [['✓ built in 4.1s', c.muted]] },
+  { kind: 'cmd', at: RUN, text: 'route-impact verify ../base build --expect /checkout', speed: 0.95 },
+  { kind: 'out', at: OUT, segs: [['route-impact · react-router', c.muted]] },
+  { kind: 'out', at: OUT + 4, segs: [['']] },
+  {
+    kind: 'out',
+    at: OUT + 8,
+    segs: [
+      ['  CHANGED    ', c.changed, true],
+      ['/checkout', c.paper, true],
+    ],
+  },
+  {
+    kind: 'out',
+    at: OUT + 13,
+    segs: [['               - client chunk changed: client/assets/Price-[hash].js', c.muted]],
+  },
+  {
+    kind: 'out',
+    at: OUT + 20,
+    segs: [
+      ['  CHANGED    ', c.changed, true],
+      ['/shop', c.paper, true],
+    ],
+  },
+  {
+    kind: 'out',
+    at: OUT + 25,
+    segs: [['               - client chunk changed: client/assets/Price-[hash].js — also used by /checkout', c.muted]],
+  },
+  { kind: 'out', at: OUT + 32, segs: [['  3 route(s) unchanged', c.dim]] },
+  { kind: 'out', at: OUT + 36, segs: [['']] },
   {
     kind: 'out',
     at: OUT + 44,
     markAt: ZOOM + 6,
-    segs: [['  unexpected change in /shop', c.bad, true], [': client chunk changed: client/assets/Price-[hash].js', c.paper]],
+    segs: [
+      ['  unexpected change in /shop', c.bad, true],
+      [': client chunk changed: client/assets/Price-[hash].js', c.paper],
+    ],
   },
-  {kind: 'out', at: OUT + 54, segs: [['✘ verification failed', c.bad, true]]},
+  { kind: 'out', at: OUT + 54, segs: [['✘ verification failed', c.bad, true]] },
 ];
 
 const steps = [
-  {at: 8, until: 78, n: '1', text: 'Build main. Keep the output.'},
-  {at: 78, until: 142, n: '2', text: 'Build your branch.'},
-  {at: 142, until: ZOOM - 4, n: '3', text: 'Ask what changed. Say what you expected.'},
+  { at: 8, until: 78, n: '1', text: 'Build main. Keep the output.' },
+  { at: 78, until: 142, n: '2', text: 'Build your branch.' },
+  { at: 142, until: ZOOM - 4, n: '3', text: 'Ask what changed. Say what you expected.' },
 ];
 
 /** The real thing: three commands, and the answer the PR description left out. */
@@ -83,7 +108,9 @@ export const Demo: React.FC = () => {
               >
                 {s.n}
               </span>
-              <span style={{fontFamily: sans, fontWeight: 600, fontSize: 52, color: c.paper, letterSpacing: -1}}>{s.text}</span>
+              <span style={{ fontFamily: sans, fontWeight: 600, fontSize: 52, color: c.paper, letterSpacing: -1 }}>
+                {s.text}
+              </span>
             </div>
           );
         })}

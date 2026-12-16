@@ -5,6 +5,8 @@ import { Digit } from './cuts/Digit';
 import { Tests } from './cuts/Tests';
 import { Mixed } from './cuts/Mixed';
 import { Guide } from './cuts/Guide';
+import { Readme } from './cuts/Readme';
+import { AgentCheck, Prices, Gate } from './cuts/Verification';
 import { HeaderBlueprint } from './header/Blueprint';
 import { HeaderInk } from './header/Ink';
 import { HeaderPhosphor } from './header/Phosphor';
@@ -16,6 +18,10 @@ import { FPS, HEIGHT, WIDTH } from './theme';
 
 export const RemotionRoot: React.FC = () => (
   <>
+    <Composition id="AgentCheck" component={AgentCheck} durationInFrames={540} fps={FPS} width={1600} height={900} />
+    <Composition id="Readme" component={Readme} durationInFrames={450} fps={FPS} width={1600} height={900} />
+    <Composition id="Prices" component={Prices} durationInFrames={420} fps={FPS} width={1600} height={900} />
+    <Composition id="Gate" component={Gate} durationInFrames={420} fps={FPS} width={1600} height={900} />
     <Composition id="Guide" component={Guide} durationInFrames={1110} fps={FPS} width={1600} height={1000} />
     <Composition id="Mixed" component={Mixed} durationInFrames={960} fps={FPS} width={1600} height={1000} />
     <Composition id="Tests" component={Tests} durationInFrames={630} fps={30} width={1600} height={1000} />

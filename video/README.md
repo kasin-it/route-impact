@@ -1,5 +1,20 @@
 # route-impact launch video
 
+## Agent verification demos
+
+From `video/`, run `npm ci` and then `npm run render:agent` for the combined demo in `out/AgentCheck.mp4`. Run `npm run render:verification` for the three standalone versions. All four videos are silent.
+
+After rendering the combined demo, run `npm run render:readme` with FFmpeg on your PATH. It copies the MP4 to `docs/assets/agent-check.mp4`, exports a GIF that plays once, and saves the final comparison as a PNG for readers who prefer reduced motion. Update the pinned video links in the README after pushing the assets.
+
+| Composition | Duration | Focus |
+| --- | --- | --- |
+| `AgentCheck` | 18s | Follow the agent’s fix, then compare both attempts against the original expectation. |
+| `Readme` | 15s | Follow the shared file to both routes, undo the edit, and apply the fix to checkout alone. |
+| `Prices` | 14s | Watch the checkout test pass while an unexpected price change reaches the shop. |
+| `Gate` | 14s | Compare two patches in CI with the same route expectation. |
+
+The dialogue and CI display illustrate a run of the [static HTML example](../examples/static-html). The first edit changes `.toFixed(3)` to `.toFixed(2)` in shared `price.js`. The agent then restores that file, puts the two-decimal formatter in `checkout.js`, and loads it only from checkout. The command keeps `--expect /checkout` on both runs. The first run exits 1 and flags `/shop`. The second exits 0. A separate browser assertion checks the displayed total.
+
 ## Guided launch film
 
 From `video/`, run `npm ci` and `npm run render:guide` to create `out/Guide.mp4`. Open the `Guide` composition in `npm run studio` to edit the 37-second film.
@@ -8,7 +23,7 @@ The opening shows a pull request with one edited file, `site/assets/price.js`. T
 
 Edit `src/cuts/Guide.tsx` for visuals. The export is silent, with all explanations on screen at 1600 × 1000 and 30 fps.
 
-After rendering, refresh the MP4 and the clickable README poster from `video/`.
+After rendering, refresh the full video and its standalone poster from `video/`.
 
 ```sh
 cp out/Guide.mp4 ../docs/assets/route-impact.mp4

@@ -11,6 +11,9 @@
     "prestudio": "node score.mjs",
     "render:mixed": "node score.mjs && remotion render src/index.ts Mixed out/Mixed.mp4 --codec=h264 --crf=16 --concurrency=2",
     "render:cuts": "node score.mjs && for id in Scope Digit Tests; do remotion render src/index.ts \"$id\" \"out/$id.mp4\" --codec=h264 --crf=16 --concurrency=2 || exit 1; done",
+    "render:agent": "remotion render src/index.ts AgentCheck out/AgentCheck.mp4 --codec=h264 --crf=16 --concurrency=2",
+    "render:verification": "for id in Readme Prices Gate; do remotion render src/index.ts \"$id\" \"out/$id.mp4\" --codec=h264 --crf=16 --concurrency=2 || exit 1; done",
+    "render:readme": "cp out/AgentCheck.mp4 ../docs/assets/agent-check.mp4 && remotion still src/index.ts AgentCheck ../docs/assets/overview.png --frame=510 --scale=0.6 && ffmpeg -loglevel error -y -i ../docs/assets/agent-check.mp4 -filter_complex 'fps=15,scale=960:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=160:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle' -loop -1 ../docs/assets/overview.gif",
     "still:guide": "remotion still src/index.ts Guide ../docs/assets/route-impact.png --frame=800 --scale=0.75 --props='{\"poster\":true}'",
     "render:guide": "remotion render src/index.ts Guide out/Guide.mp4 --codec=h264 --crf=16 --concurrency=2"
   },

@@ -1,0 +1,24 @@
+body {
+  margin: 0;
+  padding: 16px;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+  background: #101615;
+  color: #f1f5f3;
+}
+.card {
+  max-width: 290px;
+  padding: 12px;
+  background: #23332d;
+  border: 1px solid #63917b;
+  border-radius: 16px;
+}
+h2 {
+  margin: 0 0 4px;
+  font-size: 21px;
+  color: #cbfa67;
+}
+p {
+  margin: 0;
+}

@@ -15,6 +15,8 @@ One small app per supported framework. Each one has the same pages, so you can c
 
 Every app has `/checkout` and `/shop` pages that share a `Price` component, plus a global stylesheet.
 
+For a hands-on CSS check with the published npm package, try [one card on ten pages](card/README.md).
+
 ## Try one
 
 The examples use the copy of route-impact in this repository, so they also show any change you make to the tool:

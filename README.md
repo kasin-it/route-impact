@@ -1,95 +1,111 @@
-# route-impact
+# [route-impact](https://route-impact.vercel.app)
 
-Turn “only change checkout” into a check your coding agent and CI can run.
+**Git shows which files changed. route-impact shows which pages they affect.**
 
-## The problem
+[Quick start](#quick-start) · [Verify a change](#verify-a-change) · [Select tests](#select-tests) · [Integrations](#integrations) · [Guides and examples](#guides-and-examples)
 
-You ask an agent to fix price formatting on `/checkout`. The checkout test passes. The PR diff shows one edited file, `price.js`. It doesn't show that `/shop` uses it too.
+Your coding agent fixes price formatting on `/checkout`. The test passes. Did `/shop` change too?
 
-With `--expect /checkout`, route-impact compares two production builds and fails the check if another route changes. It points the agent to `/shop` and the shared formatter.
-
-The agent undoes its edit to `price.js`, applies the fix in `checkout.js`, and reruns **the same check**. This time only `/checkout` changed.
+route-impact compares two production builds and traces both routes back to the shared `price.js` file.
 
 <a href="https://cdn.jsdelivr.net/gh/kasin-it/route-impact@109247fd5b2999929bbbdd5cb82818954920f3e6/docs/assets/agent-check.mp4">
   <picture>
-    <source media="(prefers-reduced-motion: no-preference)" srcset="docs/assets/overview.gif">
-    <img src="docs/assets/overview.png" alt="The checkout-only check flags /shop. The agent restores price.js, moves the fix to checkout.js, and passes the same check.">
+    <source media="(prefers-reduced-motion: no-preference)" srcset="https://raw.githubusercontent.com/kasin-it/route-impact/main/docs/assets/overview.gif">
+    <img width="640" src="https://raw.githubusercontent.com/kasin-it/route-impact/main/docs/assets/overview.png" alt="The shared edit changes checkout and shop. The agent moves the fix to checkout.js and passes the same check.">
   </picture>
 </a>
 
-[Play with controls (18s)][demo] · [Download MP4](https://raw.githubusercontent.com/kasin-it/route-impact/main/docs/assets/agent-check.mp4) · [Playwright and e2e demo (37s)][guide] · [Terminal walkthrough](https://cdn.jsdelivr.net/gh/kasin-it/route-impact@027baf3633e476a1d2b7056951a3d7f691e6e0c4/site/public/assets/demo.mp4)
+[Play the demo with controls (18s)][demo] · [Download MP4](https://raw.githubusercontent.com/kasin-it/route-impact/main/docs/assets/agent-check.mp4)
 
-[demo]: https://cdn.jsdelivr.net/gh/kasin-it/route-impact@109247fd5b2999929bbbdd5cb82818954920f3e6/docs/assets/agent-check.mp4
-[guide]: https://cdn.jsdelivr.net/gh/kasin-it/route-impact@027baf3633e476a1d2b7056951a3d7f691e6e0c4/docs/assets/route-impact.mp4
+## Quick start
 
-## Install
+[Try the shared card example](https://github.com/kasin-it/route-impact/tree/main/examples/card) to see how one CSS edit changes ten pages, then limit it to the homepage.
 
-```bash
-npm install --save-dev route-impact
+Run this in your app directory to see what changed since your local `main` branch, including uncommitted edits.
+
+```sh
+npx route-impact diff --base main
 ```
 
-Needs Node.js 22.18 or newer.
+Requires Node.js 22.18+ and installed app dependencies. Use trusted revisions because `--base` runs install and build scripts. To keep the CLI in your project, run `npm install -D route-impact`.
 
-## Use
+[Supported frameworks][frameworks] include Next.js, SvelteKit, Nuxt, React Router, Astro (static), Angular and plain HTML.
 
-```bash
-npx route-impact init                        # once, on main: build and save the old version
-npx route-impact verify --expect /checkout   # after your change: build, compare, check
+## Verify a change
+
+Tell CI or your coding agent which routes may change.
+
+```sh
+npx route-impact verify --base main --expect /checkout
 ```
+
+Here the check exits with code `1` because `/shop` changed too.
 
 ```text
-  CHANGED    /checkout
-               - client chunk changed: client/assets/Price-[hash].js — also used by /shop
-  CHANGED    /shop
-               - client chunk changed: client/assets/Price-[hash].js — also used by /checkout
-  3 route(s) unchanged
+CHANGED    /checkout
+CHANGED    /shop
 
-  unexpected change in /shop: client chunk changed: client/assets/Price-[hash].js
-
+unexpected change in /shop: client chunk changed: assets/price-[hash].js — also used by /checkout
 ✘ verification failed
 ```
 
-The command exits with code 1 when another page changed, so CI can block the merge. In CI, pass the two build folders instead of using `init`:
+- **Allow several routes** with `--expect /checkout,/cart` or `--expect '/shop/*'`.
+- **Require a change** on the expected route with `--require-change`.
+- **Check [computed styles][styles]** with `--styles` to see which pages picked up a CSS change in the browser.
 
-```bash
-npx route-impact verify <old-build> <new-build> --expect /checkout
+## Select tests
+
+During a full run on `main`, the [Playwright fixture][playwright] records the URLs each test visits. The [e2e reporter][e2e] gets them from the run report and replay recordings. route-impact matches those URLs to routes in the build and saves a map for CI.
+
+On a pull request, restore that map and compare the builds. If `price.js` changed both `/checkout` and `/shop`, here's what Playwright selects.
+
+```text
+RUN   checkout total   visited /checkout
+RUN   shop prices      visited /shop
+SKIP  about page       visited only /about
 ```
 
-Run `npx route-impact doctor` to check for unstable routes. To compare with Git without a checkpoint, use `npx route-impact verify --base main --expect /checkout`.
+After [setup][playwright], preview the selection before running it.
 
-## Verification for coding agents
-
-Give the [agent](.agents/skills/route-impact/SKILL.md) a rule it can verify before opening a PR.
-
-> Fix price formatting on `/checkout` only. Check that the total displays as `$49.99`. If another page changes, find out why, narrow your edit and rerun both checks. Keep the original route expectation.
-
-```bash
-npx route-impact verify --base main --expect /checkout --format json
+```sh
+npx route-impact diff --base origin/main
+npx route-impact playwright select
+npx route-impact playwright run
 ```
 
-The browser test checks the price. route-impact checks which routes changed and leaves the code edits to the agent. On exit `1`, inspect `verify.unexpected` and `explanations`. Exit `2` means the check couldn't run.
+The map records visits. It can't tell which assertions a test made. New tests and tests with incomplete recordings still run. Keep a regular full run for changes the build can miss, such as backend behavior.
 
-## Works with
+## Integrations
 
-Next.js, SvelteKit, Nuxt, React Router, Astro, Angular, and any folder of static HTML. By default it reads build files. Add `--styles` to `init` and `verify` to check rendered styles too, or use `verify --styles-only` to judge checked pages by their styles.
+| Use with | What you can do |
+| --- | --- |
+| [Coding agents][skill] | Add `--format json` so the agent can inspect `verify.unexpected`, narrow its edit and rerun the same check. |
+| [GitHub Actions][ci] | Report affected routes on a PR or fail CI when another route changes. |
+| [JavaScript and TypeScript][sdk] | Compare build folders from your own code. |
 
-## Docs
+Before blocking merges, run `npx route-impact doctor` to check for unstable builds. Keep your behavior tests. A build comparison can't tell you whether the price is correct.
 
-- [Getting started](site/src/content/docs/getting-started.md)
-- [Commands](site/src/content/docs/commands.md)
-- [Checkpoints](site/src/content/docs/checkpoints.md): saved builds and the `.route-impact/` folder
-- [GitHub Action and CI](site/src/content/docs/ci.md)
-- [Agent skill](.agents/skills/route-impact/SKILL.md) · Copy the `route-impact` folder into your app’s `.agents/skills/` directory.
-- [Frameworks](site/src/content/docs/frameworks.md): tested versions and setup notes
-- [How it works](site/src/content/docs/how-it-works.md)
-- [Computed styles](site/src/content/docs/computed-styles.md): optional check of what the browser renders, with `--styles`
-- [Playwright](site/src/content/docs/playwright.md) · Preview and run tests that visit affected routes
-- [e2e integration](site/src/content/docs/e2e.md): run only the tests that visit changed pages
-- [SDK](site/src/content/docs/sdk.md)
-- [Troubleshooting](site/src/content/docs/troubleshooting.md)
+## Guides and examples
 
-[`examples/`](examples) has a sample app for every framework, each with a demo you can run. [`AGENTS.md`](AGENTS.md) is for AI agents that use the tool or work on this repository.
+[Install and set up][start] · [Commands][commands] · [Saved builds][checkpoints] · [How it works][internals] · [Troubleshooting][help]
 
-## License
+[Example apps][examples] · [Playwright and e2e demo (37s)][guide] · [Terminal walkthrough][terminal]
 
-MIT
+[MIT license](https://github.com/kasin-it/route-impact/blob/main/LICENSE)
+
+[demo]: https://cdn.jsdelivr.net/gh/kasin-it/route-impact@109247fd5b2999929bbbdd5cb82818954920f3e6/docs/assets/agent-check.mp4
+[guide]: https://cdn.jsdelivr.net/gh/kasin-it/route-impact@027baf3633e476a1d2b7056951a3d7f691e6e0c4/docs/assets/route-impact.mp4
+[terminal]: https://cdn.jsdelivr.net/gh/kasin-it/route-impact@027baf3633e476a1d2b7056951a3d7f691e6e0c4/site/public/assets/demo.mp4
+[frameworks]: https://route-impact.vercel.app/docs/frameworks
+[styles]: https://route-impact.vercel.app/docs/computed-styles
+[skill]: https://github.com/kasin-it/route-impact/blob/main/.agents/skills/route-impact/SKILL.md
+[ci]: https://route-impact.vercel.app/docs/ci
+[playwright]: https://route-impact.vercel.app/docs/playwright
+[e2e]: https://route-impact.vercel.app/docs/e2e
+[sdk]: https://route-impact.vercel.app/docs/sdk
+[start]: https://route-impact.vercel.app/docs/getting-started
+[commands]: https://route-impact.vercel.app/docs/commands
+[checkpoints]: https://route-impact.vercel.app/docs/checkpoints
+[internals]: https://route-impact.vercel.app/docs/how-it-works
+[help]: https://route-impact.vercel.app/docs/troubleshooting
+[examples]: https://github.com/kasin-it/route-impact/tree/main/examples

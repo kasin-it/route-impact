@@ -1,0 +1,13 @@
+{
+  "name": "route-impact-card-example",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node check.mjs",
+    "verify": "node build.mjs && route-impact verify dist/base dist/mine --expect / --require-change",
+    "styles": "node build.mjs && route-impact verify dist/base dist/mine --expect / --require-change --styles"
+  },
+  "devDependencies": {
+    "route-impact": "0.2.0"
+  }
+}

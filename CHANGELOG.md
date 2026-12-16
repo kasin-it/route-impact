@@ -1,5 +1,11 @@
 # route-impact
 
+## 0.2.1
+
+### Patch Changes
+
+- 1a22837: Refresh the README with a shared-card example, links to the published guides and an explanation of how Playwright and e2e select tests from recorded page visits. CLI and SDK behavior is unchanged.
+
 ## 0.2.0
 
 ### Minor Changes

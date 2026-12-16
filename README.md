@@ -8,9 +8,11 @@ Your PR changes one file, `price.js`, to fix price formatting on `/checkout`. Th
 
 route-impact compares two production builds, shows which routes changed and why, and can fail CI if a change reaches an unexpected page.
 
-[![A shared price formatter changes checkout and shop. route-impact flags the unexpected change and selects tests for both pages.](docs/assets/route-impact.gif)](docs/assets/route-impact.mp4)
+[![Play the demo. Changing price.js affects checkout and shop, so tests for both pages run.](docs/assets/route-impact.png)][demo]
 
-[Watch the silent demo (37s, MP4)](docs/assets/route-impact.mp4) · [See the terminal walkthrough](docs/assets/demo.gif)
+[Watch the demo (37s, silent)][demo] · [Download MP4](https://raw.githubusercontent.com/kasin-it/route-impact/main/docs/assets/route-impact.mp4) · [Terminal walkthrough](https://cdn.jsdelivr.net/gh/kasin-it/route-impact@027baf3633e476a1d2b7056951a3d7f691e6e0c4/site/public/assets/demo.mp4)
+
+[demo]: https://cdn.jsdelivr.net/gh/kasin-it/route-impact@027baf3633e476a1d2b7056951a3d7f691e6e0c4/docs/assets/route-impact.mp4
 
 ## Install
 

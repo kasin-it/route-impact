@@ -40,13 +40,34 @@ function resolve(pathname) {
   return undefined;
 }
 
-function sendFile(res, file, status, extraHeaders, head) {
-  const stat = fs.statSync(file);
-  res.writeHead(status, {
+function sendFile(res, file, status, extraHeaders, head, range) {
+  const { size } = fs.statSync(file);
+  const headers = {
     'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream',
-    'Content-Length': stat.size,
+    'Content-Length': size,
     ...extraHeaders,
-  });
+  };
+  if (headers['Content-Type'] === 'video/mp4') {
+    headers['Accept-Ranges'] = 'bytes';
+    // Browsers seek using one inclusive byte range. Ignore unsupported multi-range requests.
+    const match = !head && /^bytes=(\d*)-(\d*)$/.exec(range ?? '');
+    if (match && (match[1] || match[2])) {
+      const start = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
+      const end = match[1] && match[2] ? Math.min(Number(match[2]), size - 1) : size - 1;
+      if (start > end) {
+        res.writeHead(416, { 'Content-Range': `bytes */${size}` }).end();
+        return;
+      }
+      res.writeHead(206, {
+        ...headers,
+        'Content-Range': `bytes ${start}-${end}/${size}`,
+        'Content-Length': end - start + 1,
+      });
+      fs.createReadStream(file, { start, end }).pipe(res);
+      return;
+    }
+  }
+  res.writeHead(status, headers);
   if (head) res.end();
   else fs.createReadStream(file).pipe(res);
 }
@@ -72,7 +93,7 @@ http
         extra = Object.fromEntries([...answer.headers].filter(([key]) => !key.startsWith('x-middleware-')));
       }
       const file = resolve(url.pathname);
-      if (file) return sendFile(res, file, 200, extra, head);
+      if (file) return sendFile(res, file, 200, extra, head, req.headers.range);
       const missing = path.join(dist, '404.html');
       if (fs.existsSync(missing)) return sendFile(res, missing, 404, extra, head);
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found\n');

@@ -7,6 +7,8 @@
 //   npm run audit                 # fails below a score of 100
 //   MIN_SCORE=90 npm run audit
 import { spawn, spawnSync } from 'node:child_process';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const root = path.join(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -40,6 +42,7 @@ try {
     if (run(bin('agent-readability'), ['audit', target, '--min-score', minScore]) !== 0) failed = true;
   }
 
+  await checkDemo();
   const problems = await checkEveryPage();
   for (const problem of problems) console.log(`  ✗ ${problem}`);
   console.log(
@@ -52,6 +55,25 @@ try {
   server.kill();
 }
 process.exit(failed ? 1 : 0);
+
+async function checkDemo() {
+  const html = await (await fetch(origin)).text();
+  assert.match(html, /<video\b[^>]*\bcontrols\b/, 'the demo needs playback controls');
+  const file = await readFile(path.join(root, 'dist/assets/demo.mp4'));
+  const range = (bytes) => fetch(origin + '/assets/demo.mp4', { headers: { Range: 'bytes=' + bytes } });
+  for (const [bytes, start, end] of [
+    ['128-255', 128, 255],
+    ['-32', file.length - 32, file.length - 1],
+    [`${file.length - 64}-`, file.length - 64, file.length - 1],
+  ]) {
+    const res = await range(bytes);
+    assert.equal(res.status, 206);
+    assert.equal(res.headers.get('content-range'), `bytes ${start}-${end}/${file.length}`);
+    assert.deepEqual(Buffer.from(await res.arrayBuffer()), file.subarray(start, end + 1));
+  }
+  assert.equal((await range(`${file.length}-`)).status, 416);
+  console.log('  ✓ video controls and MP4 byte ranges');
+}
 
 /** Every page in the sitemaps must be readable as Markdown in all three ways, with working links. */
 async function checkEveryPage() {

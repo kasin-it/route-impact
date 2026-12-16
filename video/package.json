@@ -11,6 +11,7 @@
     "prestudio": "node score.mjs",
     "render:mixed": "node score.mjs && remotion render src/index.ts Mixed out/Mixed.mp4 --codec=h264 --crf=16 --concurrency=2",
     "render:cuts": "node score.mjs && for id in Scope Digit Tests; do remotion render src/index.ts \"$id\" \"out/$id.mp4\" --codec=h264 --crf=16 --concurrency=2 || exit 1; done",
+    "still:guide": "remotion still src/index.ts Guide ../docs/assets/route-impact.png --frame=800 --scale=0.75 --props='{\"poster\":true}'",
     "render:guide": "remotion render src/index.ts Guide out/Guide.mp4 --codec=h264 --crf=16 --concurrency=2"
   },
   "dependencies": {

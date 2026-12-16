@@ -478,7 +478,32 @@ function Runners() {
   );
 }
 
-export const Guide: React.FC = () => {
+function PlayDemo() {
+  return (
+    <div
+      style={{
+        ...at(800, 921),
+        ...row,
+        gap: 20,
+        padding: '18px 38px',
+        background: white,
+        color: ink,
+        fontSize: 41,
+        fontWeight: 600,
+        letterSpacing: '-.045em',
+        borderRadius: 60,
+      }}
+    >
+      <svg width="30" height="34" viewBox="0 0 30 34" fill="currentColor">
+        <path d="M2 4Q2 0 6 2L28 15Q31 17 28 19L6 32Q2 34 2 30Z" />
+      </svg>
+      Play demo
+      <span style={{ color: '#52615c', fontVariantNumeric: 'tabular-nums' }}>0:37</span>
+    </div>
+  );
+}
+
+export const Guide: React.FC<{ poster?: boolean }> = ({ poster }) => {
   const f = useCurrentFrame();
   return (
     <Stage bg="#090c10" color={white}>
@@ -489,7 +514,7 @@ export const Guide: React.FC = () => {
       {f < 840 ? (
         <>
           <Map />
-          <GuideText />
+          {poster ? <PlayDemo /> : <GuideText />}
         </>
       ) : f < 990 ? (
         <Runners />

@@ -6,9 +6,8 @@ const base = '/';
 <figure class="demo">
   <video
     id="demo"
-    autoplay
+    controls
     muted
-    loop
     playsinline
     preload="metadata"
     poster={`${base}assets/demo-poster.png`}
@@ -19,29 +18,9 @@ const base = '/';
     <source src={`${base}assets/demo.mp4`} type="video/mp4" />
   </video>
   <figcaption>
-    <button type="button" id="demo-toggle" aria-controls="demo">Pause</button>
-    <span>31 seconds, no sound. The output is what the tool printed for the React Router sample app, shortened.</span>
+    31 seconds, no sound. The output is what the tool printed for the React Router sample app, shortened.
   </figcaption>
 </figure>
-
-<script>
-  // Pause and play. People who ask for less motion get it paused.
-  const video = document.querySelector<HTMLVideoElement>('#demo');
-  const toggle = document.querySelector<HTMLButtonElement>('#demo-toggle');
-  if (video && toggle) {
-    const sync = () => {
-      toggle.textContent = video.paused ? 'Play' : 'Pause';
-    };
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      video.removeAttribute('autoplay');
-      video.pause();
-    }
-    toggle.addEventListener('click', () => (video.paused ? video.play() : video.pause()));
-    video.addEventListener('play', sync);
-    video.addEventListener('pause', sync);
-    sync();
-  }
-</script>
 
 <style>
   .demo {
@@ -57,24 +36,8 @@ const base = '/';
     background: var(--surface);
   }
   figcaption {
-    display: flex;
-    align-items: center;
-    gap: 16px;
     margin-top: 12px;
     color: var(--muted);
     font-size: 15px;
-  }
-  button {
-    font: inherit;
-    font-size: 15px;
-    color: var(--paper);
-    background: var(--surface);
-    border: 2px solid var(--line);
-    border-radius: 8px;
-    padding: 5px 14px;
-    cursor: pointer;
-  }
-  button:hover {
-    border-color: var(--muted);
   }
 </style>

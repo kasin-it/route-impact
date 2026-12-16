@@ -8,12 +8,14 @@ The opening shows a pull request with one edited file, `site/assets/price.js`. T
 
 Edit `src/cuts/Guide.tsx` for visuals. The export is silent, with all explanations on screen at 1600 × 1000 and 30 fps.
 
-After rendering, refresh the linked MP4 and the inline animation in the main README with FFmpeg from the `video/` directory.
+After rendering, refresh the MP4 and the clickable README poster from `video/`.
 
 ```sh
 cp out/Guide.mp4 ../docs/assets/route-impact.mp4
-ffmpeg -y -i out/Guide.mp4 -filter_complex 'fps=10,scale=800:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle' -loop 0 ../docs/assets/route-impact.gif
+npm run still:guide
 ```
+
+The README links to MP4s on jsDelivr so browsers can show a timeline and playback controls. When replacing either video, push the media first, then update its README link to the full commit SHA containing the new file.
 
 ## Combined launch film
 
@@ -59,7 +61,7 @@ The landing page and the terminal walkthrough linked from the README use a 31-se
 npm run render:header
 ```
 
-That writes three files: `../site/public/assets/demo.mp4` and `../site/public/assets/demo-poster.png` for the landing page, and `../docs/assets/demo.gif` (800×500, 10 fps) for the README.
+That writes three files: `../site/public/assets/demo.mp4` and `../site/public/assets/demo-poster.png` for the landing page, and `../docs/assets/demo.gif` (800×500, 10 fps) as a standalone animated preview.
 
 - What is typed and printed, and when: `src/header/script.ts`.
 - Sidebar steps and the result lines: `src/header/Steps.tsx`. Each one starts at a named step of the script, so they stay in sync if the timing changes.

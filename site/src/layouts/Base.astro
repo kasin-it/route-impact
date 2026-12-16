@@ -25,6 +25,13 @@ const canonical = new URL(path, Astro.site).href;
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={new URL('/assets/overview.png', Astro.site).href} />
+    <meta property="og:image:alt" content="Editing price.js changes checkout and shop. Moving the fix to checkout.js passes the same check." />
+    <meta name="twitter:card" content="summary_large_image" />
     <!-- For agents: this page as Markdown, and the index of all documentation. -->
     <link rel="alternate" type="text/markdown" href={markdown} title="This page as Markdown" />
     <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt: documentation index for AI agents" />

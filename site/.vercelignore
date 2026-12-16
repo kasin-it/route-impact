@@ -1,0 +1,5 @@
+.route-impact/
+.astro/
+dist/
+node_modules/
+.env*

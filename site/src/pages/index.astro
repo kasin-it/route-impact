@@ -10,19 +10,19 @@ import { LANDING_DESCRIPTION, LANDING_TITLE } from '../lib/landing';
 import Base from '../layouts/Base.astro';
 
 const run = [
-  { text: 'On your main branch, set it up once. It builds the app and keeps a copy of that build.', cmd: 'route-impact init' },
+  { text: 'On your main branch, build the app and save a copy of the build.', cmd: 'npx route-impact init' },
   { text: 'Switch to your branch and make your change.', cmd: 'git switch my-branch' },
-  { text: 'Check it. It builds again, compares with the saved copy, and you name the pages you meant to change.', cmd: 'route-impact verify --expect /checkout' },
+  { text: 'Name the page you meant to change. route-impact builds again and checks the result against the saved build.', cmd: 'npx route-impact verify --expect /checkout' },
 ];
 
 const how = [
   {
     title: 'It reads the build’s own records',
-    text: 'Every build writes down which files each page loads: its own code, shared parts, styles and server code. route-impact reads those records for both builds. It never runs your app.',
+    text: 'For each page, route-impact finds the code, styles and shared files it uses. The default comparison reads both builds without running the app.',
   },
   {
     title: 'It removes the noise',
-    text: 'Bundlers put a fingerprint in every file name, and those names appear inside other files. route-impact strips the fingerprints, build ids and timestamps, so a file only counts as different when its real content is.',
+    text: 'A new build can change file names throughout the app. route-impact filters out known fingerprints, build IDs and timestamps before comparing files.',
   },
   {
     title: 'It compares page by page',
@@ -34,8 +34,8 @@ const facts = [
   { term: 'save before-refactor', text: 'Keeps another copy under a name. Compare with it later using --from before-refactor.' },
   { term: 'verify <old> <new>', text: 'Already have two build folders, as in CI? Pass them and skip the setup.' },
   { term: '--expect /checkout,/cart', text: 'List several pages with commas. Patterns such as /shop/* work, and so do real addresses of dynamic pages.' },
-  { term: 'diff --format markdown', text: 'Writes the result as a comment for the pull request.' },
-  { term: 'exit code 0, 1 or 2', text: '0 when only the expected pages changed, 1 when another page did, 2 when something went wrong.' },
+  { term: 'diff --format markdown', text: 'Prints a report you can post as a pull request comment.' },
+  { term: 'verify exit codes', text: '0 means the check passed, 1 means verification failed, and 2 means the command could not run.' },
 ];
 ---
 
@@ -61,8 +61,8 @@ const facts = [
         <h1>Which pages did that pull request really change?</h1>
         <div>
           <p class="lede">
-            route-impact compares two production builds of your app and lists every page whose output changed, and why. Use it to check that a change meant for one page
-            stayed on that page.
+            Git shows which files changed. route-impact compares two production builds to show which pages they affect. If your agent edits a shared component for
+            <code>/checkout</code>, you can check whether <code>/shop</code> changed too.
           </p>
           <div class="actions">
             <a class="button primary" href="#try">Add it to your project</a>
@@ -134,7 +134,8 @@ const facts = [
       <div class="wrap how">
         <div class="intro">
           <h2>How it knows what changed</h2>
-          <p>It looks at what you ship, not at your source code. That is why a change in a shared file shows up on every page that uses it.</p>
+          <p>To see which pages picked up a CSS change, add <a href="/docs/computed-styles"><code>--styles</code></a> to both commands.
+            route-impact opens each build in a headless browser and compares computed styles.</p>
           <Note aside="Then the page is marked as indeterminate, and the check fails unless you allow it.">When it can’t tell, it says so.</Note>
         </div>
         <ol class="steps">
@@ -163,18 +164,18 @@ const facts = [
     <section class="section">
       <div class="wrap pair">
         <div>
-          <h2>Run only the tests that visit changed pages</h2>
+          <h2>Which tests should run?</h2>
           <p class="soft">
-            With <a href="https://github.com/e2e-inc/e2e">e2e</a> agent tests, route-impact records which pages each test visits. On the next pull request, tests that
-            never reach a changed page are skipped. When it cannot tell, the test runs.
+            Set up <a href="/docs/playwright">Playwright</a> or <a href="/docs/e2e">e2e</a> to record which pages each test visits. After a change, preview which
+            tests to run and why. Tests with unknown coverage still run.
           </p>
-          <Command rows={['route-impact diff ../main-build build --format json --out .route-impact/diff.json', 'npx e2e run --changed-since origin/main']} />
+          <Command rows={['npx route-impact diff --base main', 'npx route-impact playwright select']} />
         </div>
         <div>
           <h2>Check every pull request</h2>
           <p class="soft">
-            In CI, build the base branch, build the pull request in the same folder, and post the result as a comment. The repository has a GitHub Actions workflow you
-            can copy: <code>examples/ci/github-actions.yml</code>.
+            Build the base branch and the pull request, then compare their output. Use the <a href="/docs/ci">GitHub Actions workflow</a> to post a report
+            or fail CI when another page changes.
           </p>
           <Command
             rows={['npx route-impact diff "$BASE_BUILD" .next --format markdown > route-impact.md', 'npx route-impact verify "$BASE_BUILD" .next --expect /checkout']}

@@ -4,13 +4,13 @@ See which pages a pull request really changed.
 
 ## The problem
 
-A pull request says it changes one page. But a diff shows files, not pages. A shared component, a layout or a global stylesheet is loaded by many pages, so a "checkout" change can quietly change `/shop` as well. Nobody reviews or tests the pages that were not supposed to change, and the surprise shows up in production.
+Your PR changes one file, `price.js`, to fix price formatting on `/checkout`. The diff doesn't show that `/shop` uses it too.
 
-route-impact answers one question before you merge: **which pages did this change actually reach?**
+route-impact compares two production builds, shows which routes changed and why, and can fail CI if a change reaches an unexpected page.
 
-It compares the build of your main branch with the build of your change and lists every route whose output differs, and why. You name the pages you meant to change. If any other page changed too, the check fails.
+[![A shared price formatter changes checkout and shop. route-impact flags the unexpected change and selects tests for both pages.](docs/assets/route-impact.gif)](docs/assets/route-impact.mp4)
 
-![A terminal session: route-impact catches a change that also reached /shop, then passes after the fix](docs/assets/demo.gif)
+[Watch the silent demo (37s, MP4)](docs/assets/route-impact.mp4) · [See the terminal walkthrough](docs/assets/demo.gif)
 
 ## Install
 

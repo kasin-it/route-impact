@@ -1,5 +1,46 @@
 # route-impact launch video
 
+## Guided launch film
+
+From `video/`, run `npm ci` and `npm run render:guide` to create `out/Guide.mp4`. Open the `Guide` composition in `npm run studio` to edit the 37-second film.
+
+The opening shows a pull request with one edited file, `site/assets/price.js`. The two HTML files that load it are unchanged, so neither appears in the diff. The diagram follows the edit to both checkout and shop. The viewer sees how to verify the intended route against main, why the check fails, and how Playwright and e2e select tests using recorded visits. The two runner commands are alternatives. Each assumes an existing map and a current diff, as described in the [Playwright](../site/src/content/docs/playwright.md) and [e2e](../site/src/content/docs/e2e.md) guides.
+
+Edit `src/cuts/Guide.tsx` for visuals. The export is silent, with all explanations on screen at 1600 × 1000 and 30 fps.
+
+After rendering, refresh the linked MP4 and the inline animation in the main README with FFmpeg from the `video/` directory.
+
+```sh
+cp out/Guide.mp4 ../docs/assets/route-impact.mp4
+ffmpeg -y -i out/Guide.mp4 -filter_complex 'fps=10,scale=800:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle' -loop 0 ../docs/assets/route-impact.gif
+```
+
+## Combined launch film
+
+Run `npm ci` in `video/` and then `npm run render:mixed` to create `out/Mixed.mp4`. Open the `Mixed` composition in `npm run studio` to edit the 32-second film. It uses the same 1600 × 1000 format and 30 fps as the short cuts, with one continuous original score.
+
+The agent changes a shared price formatter for checkout. Two receipts show how that edit also reached the shop. The CLI flags the unexpected route, and a diagram connects the changed pages to the tests that visited them. The last scene shows results from the Playwright and e2e demos below.
+
+The edit lives in `src/cuts/Mixed.tsx`. It reuses individual scenes from the short cuts and has a single closing title. The standalone exports remain available.
+
+## Short launch cuts
+
+These three standalone Remotion compositions use 1600 × 1000 video at 30 fps. The MP4 exports include original stereo soundtracks. The on-screen story also works on mute.
+
+| Composition | Duration | Story |
+| --- | --- | --- |
+| `Scope` | 18s | A coding agent promises a checkout-only fix. Verification reveals that the shared price formatter reached the shop too. |
+| `Digit` | 15s | Changing one digit in `toFixed` changes the price formatting on two receipts. |
+| `Tests` | 21s | A shared pricing change selects the checkout and shop tests in both Playwright and [e2e](https://github.com/e2e-inc/e2e). |
+
+From `video/` run `npm ci`, then `npm run studio` to preview or `npm run render:cuts` to render all three MP4s in `out/`. Both commands generate the audio in `public/score/` from `score.mjs`. For one cut, run `node score.mjs` followed by `npx remotion render src/index.ts Digit out/Digit.mp4 --crf=16 --concurrency=2`, substituting the composition name as needed.
+
+Edit the compositions in `src/cuts/`. The agent conversation and test display are illustrations. Commands and results follow the static HTML example with the shared price formatter. No third-party footage or music is included.
+
+The test cut shows a three-test Playwright suite and a four-test e2e suite. Both runners passed the two selected tests. Playwright skipped one test for `/about` and e2e skipped two. Each runner needs its own recorded route map and a current diff. See the [Playwright setup](../site/src/content/docs/playwright.md) and [e2e setup](../site/src/content/docs/e2e.md).
+
+## Original launch video
+
 A 47-second launch video for route-impact, written in React with [Remotion](https://www.remotion.dev). 1920×1080, 30 fps, no audio: every scene carries its own caption, so it works muted.
 
 ```sh
@@ -10,9 +51,9 @@ npm run render     # writes out/route-impact-launch.mp4
 
 The first render downloads a headless Chrome (about 100 MB).
 
-## README header
+## Terminal walkthrough
 
-The demo at the top of the main README and on the landing page: a 31-second terminal session, 1600×1000. The steps are listed in a sidebar on the left; while a result comes in, the terminal goes full screen with one line saying what the result means. It ends on a slide with one tile per supported framework and the version it is tested with.
+The landing page and the terminal walkthrough linked from the README use a 31-second terminal session at 1600×1000. A sidebar lists the steps. Each result fills the screen with a one-line explanation. The final slide shows each supported framework and its tested version.
 
 ```sh
 npm run render:header

@@ -1,5 +1,10 @@
 import React from 'react';
 import { Composition } from 'remotion';
+import { Scope } from './cuts/Scope';
+import { Digit } from './cuts/Digit';
+import { Tests } from './cuts/Tests';
+import { Mixed } from './cuts/Mixed';
+import { Guide } from './cuts/Guide';
 import { HeaderBlueprint } from './header/Blueprint';
 import { HeaderInk } from './header/Ink';
 import { HeaderPhosphor } from './header/Phosphor';
@@ -11,6 +16,11 @@ import { FPS, HEIGHT, WIDTH } from './theme';
 
 export const RemotionRoot: React.FC = () => (
   <>
+    <Composition id="Guide" component={Guide} durationInFrames={1110} fps={FPS} width={1600} height={1000} />
+    <Composition id="Mixed" component={Mixed} durationInFrames={960} fps={FPS} width={1600} height={1000} />
+    <Composition id="Tests" component={Tests} durationInFrames={630} fps={30} width={1600} height={1000} />
+    <Composition id="Digit" component={Digit} durationInFrames={450} fps={30} width={1600} height={1000} />
+    <Composition id="Scope" component={Scope} durationInFrames={540} fps={30} width={1600} height={1000} />
     {/* README header. `header-ink` is the chosen one, with captions; the other three are the alternatives. */}
     <Composition
       id="header-ink"

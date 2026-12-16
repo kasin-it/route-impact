@@ -7,7 +7,11 @@
     "render": "remotion render src/index.ts Launch out/route-impact-launch.mp4",
     "render:header": "remotion render src/index.ts header-ink ../site/public/assets/demo.mp4 && remotion still src/index.ts header-ink ../site/public/assets/demo-poster.png --frame=345 && remotion render src/index.ts header-ink ../docs/assets/demo.gif --codec=gif --scale=0.5 --every-nth-frame=3",
     "render:headers": "for v in ink blueprint phosphor receipt; do remotion render src/index.ts header-$v out/header-$v.mp4 || exit 1; done",
-    "still": "remotion still src/index.ts Launch"
+    "still": "remotion still src/index.ts Launch",
+    "prestudio": "node score.mjs",
+    "render:mixed": "node score.mjs && remotion render src/index.ts Mixed out/Mixed.mp4 --codec=h264 --crf=16 --concurrency=2",
+    "render:cuts": "node score.mjs && for id in Scope Digit Tests; do remotion render src/index.ts \"$id\" \"out/$id.mp4\" --codec=h264 --crf=16 --concurrency=2 || exit 1; done",
+    "render:guide": "remotion render src/index.ts Guide out/Guide.mp4 --codec=h264 --crf=16 --concurrency=2"
   },
   "dependencies": {
     "@remotion/cli": "4.0.549",
